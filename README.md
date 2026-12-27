@@ -2,13 +2,14 @@
 
 在唐风像素长安里铺街架桥，经营东西两市，跟着一位农民从麦田走到茶肆，等暮色落上屋檐。地图有 121 × 121 格，包含十二道营建令、90 种建筑与景观、36 种道路外观和 24 处可收集的胜景。
 
-[下载 Windows 64 位版](https://github.com/YepKaiheng/changan-city/releases/latest/download/ChanganCity.exe) · [下载离线网页版](https://github.com/YepKaiheng/changan-city/releases/latest/download/ChanganCity.html) · [查看发行记录](https://github.com/YepKaiheng/changan-city/releases)
+[下载 Windows 64 位安装包](https://github.com/YepKaiheng/changan-city/releases/latest/download/ChanganCity-Setup.exe) · [免安装版](https://github.com/YepKaiheng/changan-city/releases/latest/download/ChanganCity.exe) · [离线网页版](https://github.com/YepKaiheng/changan-city/releases/latest/download/ChanganCity.html) · [发行记录](https://github.com/YepKaiheng/changan-city/releases)
 
 ![暮色中的长安城](docs/night.png)
 
 ## 开始游戏
 
-- **Windows**　下载 `ChanganCity.exe` 后双击运行。按 F11 切换全屏。桌面版使用 .NET Framework 4.8 和 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。安装好运行时后，游玩不需要联网。此版本未做代码签名。
+- **Windows 10 / 11 x64**　只需下载或转发 `ChanganCity-Setup.exe`。双击后选「立即安装」，再点「完成」即可进入游戏。安装仅对当前用户生效，默认创建桌面和开始菜单快捷方式。可在 Windows「已安装的应用」中卸载，卸载会保留存档。安装包和游戏均未做代码签名，Windows 可能显示未知发布者提示。
+- **桌面版**　按 F11 切换全屏。桌面版使用 .NET Framework 4.8 和 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。若缺少 WebView2，安装向导会询问是否联网安装。若组件未就绪，快捷方式将改用默认浏览器打开随包附带的离线网页版。已有组件时也可以直接双击免安装版 `ChanganCity.exe`。
 - **浏览器**　下载 `ChanganCity.html`，用 Edge 或 Chrome 打开。画面、音乐和游戏逻辑都在这一个文件里。
 - **接续旧城**　桌面版和浏览器分别保存进度。先在旧版齿轮菜单中「导出存档」，再到新版「导入存档」，确认替换。保留旧存档文件以便回退。
 
@@ -132,6 +133,8 @@
 `src` 中包含游戏规则、像素绘图、界面和操作逻辑。`audio/market.mp3` 是打包时使用的配乐。修改源文件后，在本目录使用 Node.js 运行 `node build.cjs` 即可重新生成离线版。普通游玩无需安装开发工具。
 
 在 Windows x64 上运行 `powershell -File desktop/build.ps1` 生成 `dist/ChanganCity.exe` 和 `dist/ChanganCity.html`。脚本使用系统 .NET Framework C# 编译器和 Node.js，从 NuGet 获取固定版本的 WebView2 SDK 并核对 SHA-256。WebView2 SDK 的 LICENSE 与 NOTICE 随桌面版嵌入，首次运行后写入本地应用数据目录 `ChanganCity/platform`。
+
+要构建中文安装包，运行 `powershell -File desktop/installer.ps1`，产物为 `dist/ChanganCity-Setup.exe` 和对应的 SHA-256 校验文件。加上 `-UseExistingBuild` 可直接封装 dist 中已生成的桌面版和网页版。脚本使用 [Inno Setup](https://jrsoftware.org/isinfo.php) 和简体中文翻译，打包前校验构建工具、语言文件和微软引导程序的签名或哈希值。
 
 可用 `node tests/civic.cjs` 检查住房、迁移、年终结算及随机事件。用 `node tests/scenes.cjs` 检查胜景加成、道路样式及旧档兼容。用 `node tests/routine.cjs` 检查通勤、作息、岗位和十二年模拟。测试城池只存在于内存中。
 
