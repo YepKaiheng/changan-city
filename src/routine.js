@@ -1,9 +1,7 @@
-// 一个昼夜跨三个结算月。时辰和行程由存档中的月内进度推算，暂停、读档都不会改变位置。
-const townHour=()=>(((city.month+1)%3)*8+city.part*8/DURATION+7.5)%24;
-const townDay=()=>Math.floor((city.month+1+(city.part/DURATION)+3.5/8)/3);
+// 居民行程、时辰显示与天色共用存档中的昼夜时钟。
 const hourStamp=h=>String(Math.floor(h)%24).padStart(2,'0')+':'+String(Math.floor(h*6)%6)+'0';
 const watchName=h=>'子丑寅卯辰巳午未申酉戌亥'[Math.floor((h+1)/2)%12]+'时';
-const dayParts=h=>h<5?'夜深':h<7?'晨曦':h<11?'清晨':h<14?'正午':h<17?'午后':h<19?'黄昏':h<22?'入夜':'夜深';
+const dayParts=h=>h<5?'夜深':h<7.5?'晨曦':h<11?'清晨':h<14?'正午':h<17?'午后':h<20?'黄昏':h<23?'入夜':'夜深';
 const workingRoles={
  field:'农民',mill:'磨坊工',mulberry:'蚕农',pit:'采土工',weaver:'织工',kiln:'陶工',market:'商贾',tea:'茶师',
  inn:'店伙计',opera:'乐师',bazaar:'商贾',wharf:'船工',post:'驿卒',paddy:'农民',fish:'渔夫',range:'牧人',

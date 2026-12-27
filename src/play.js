@@ -183,8 +183,7 @@ function frame(now){
  const dt=clamp((now-last)/1000,0,.25);last=now;
  if(!document.hidden&&!menu&&speed){
   elapsed+=dt*Math.sqrt(speed);
-  city.part+=dt*speed;
-  if(city.part>=DURATION){city.part-=DURATION;advance()}
+  tickCity(dt,speed);
  }
  if(!document.hidden&&now-repaint>=1000/65){
   $('#sun circle').style.strokeDasharray=(city.part/DURATION*100)+' 100';

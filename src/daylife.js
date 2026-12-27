@@ -3,7 +3,7 @@ const clockEl=$('#townClock'),sunEl=$('#sun'),followEl=$('#follow');
 function updateClock(h){
  const text=watchName(h)+' '+hourStamp(h);
  if(lastClock!==text){
-  lastClock=text;clockEl.textContent=text;sunEl.classList.toggle('moon',h<6||h>=18.5);
+  lastClock=text;clockEl.textContent=text;sunEl.classList.toggle('moon',h<6||h>=19.5);
   clockEl.title=dayParts(h)+' · '+text;
   $('.plaque').title=dayParts(h)+' · '+text+'　点击查看居民作息'
  }
@@ -84,7 +84,7 @@ function dayPanel(){
    const heading={walk:'在路上',work:'做活与读书',play:'闲游',home:'在家歇息'}[k];
    return '<div class="streetRow"><div>'+heading+'<b>'+rows.length+' 人</b></div>'+
     '<div class="familyChips">'+rows.slice(0,4).map(a=>chip(a.id)).join('')+'</div></div>'
-  }).join('')+'</div><p>点击名字查看一天的行程。常速下，一分钟看完一昼夜，城务每 20 秒结算一个月。点「慢看」能放慢脚步。</p>'+
+  }).join('')+'</div><p>点击名字查看行程。一个昼夜 3 分钟，天亮和日落各 18 秒，深夜 12 秒。城务加速时天色照常变化。点「慢看」可放慢脚步。</p>'+
   actions(button('census','户籍'),button('watchSpeed',speed===.35?'恢复常速':'慢看','light'),button('guide','指南','light'))
 }
 function dayAction(a){

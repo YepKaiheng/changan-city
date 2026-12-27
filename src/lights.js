@@ -1,10 +1,11 @@
 // 灯光独立于地形分块，天色变化不触发地图重绘或画布缩放。
 const smooth=t=>{const k=clamp(t,0,1);return k*k*(3-2*k)};
 function skyAt(h){
- const amber=clamp(1-Math.abs(h-17.95)/1.98,0,1);
- const dawn=clamp(1-Math.abs(h-6.28)/1.67,0,1);
- const night=1-smooth((h-4.7)/2.65)+smooth((h-17.35)/2.72);
- const lamps=1-smooth((h-5.37)/1.05)+smooth((h-17.6)/1.14);
+ const amber=smooth(1-Math.abs(h-19)/2);
+ const dawn=smooth(1-Math.abs(h-6.25)/1.25);
+ const fade=1-smooth((h-5)/2.5)+smooth((h-17)/4);
+ const night=fade*(.5+.5*fade);
+ const lamps=1-smooth((h-5.25)/1.9)+smooth((h-17.8)/2.7);
  return {night,lamps,amber,dawn}
 }
 let amberGlow;
@@ -101,7 +102,8 @@ function lightTown(queue,h){
    const rest=home?21.8+stagger*2:late?21.2+stagger*1.75:19.8+stagger;
    let power=1;
    if(home||jobs[t]||t==='school'){
-    power=.14+.86*(h<12?smooth((h-4.55-stagger)/1.35):1-smooth((h-rest)/.8));
+    const hour=h<4?h+24:h;
+    power=.14+.86*(hour<12?smooth((hour-4.55-stagger)/1.35):1-smooth((hour-rest)/.8));
     if(city.festival&&late)power=Math.max(power,.86);
     if(home&&!register.homes.get(doorOf(b))?.families.length)power=.08
    }

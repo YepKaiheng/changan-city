@@ -53,11 +53,35 @@ function newCity(){
   logs:[['三月','春风入长安，沿街修建两座民居，迎接新住户。']]});
 }
 const SAVE='changan-v1-town', PREFS='changan-v1-settings', DURATION=20;
+// 从寅时四点换班算起。天亮和日落各 18 秒，白昼 132 秒，深夜共 12 秒。
+// 归家路上保留 6 秒，等居民都到家后再加快后半夜的时钟。
+const sunCycle=180;
+const sunTimes=[0,1,19,151,169,175,sunCycle];
+const sunHours=[4,5,7.5,17,21,23,28];
+function convertSunTime(value,from,to){
+ let i=1;
+ while(i<from.length-1&&value>from[i])i++;
+ return to[i-1]+(value-from[i-1])*(to[i]-to[i-1])/(from[i]-from[i-1])
+}
+function legacySunTime(s){
+ // 旧城把时辰绑在结算月上，升级时保留原有时辰和当天的出行安排。
+ const h=(((s.month+1)%3)*8+s.part*8/DURATION+7.5)%24;
+ const day=Math.floor((s.month+1+s.part/DURATION+3.5/8)/3);
+ return day*sunCycle+convertSunTime(h<4?h+24:h,sunHours,sunTimes)
+}
+const townHour=()=>convertSunTime(city.sunTime%sunCycle,sunTimes,sunHours)%24;
+const townDay=()=>Math.floor(city.sunTime/sunCycle);
+function tickCity(dt,rate){
+ city.sunTime+=dt*Math.min(1,rate);
+ city.part+=dt*rate;
+ if(city.part>=DURATION){city.part-=DURATION;advance()}
+}
 let writable=true;
 function loadFile(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
 function valid(s){
  if(!s||s.v!==1||typeof s.cells!=='object'||!s.cells||!Array.isArray(s.logs)||!civicValid(s))return false;
  if(s.festival!==undefined&&![0,1,2,3].includes(s.festival))return false;
+ if(s.sunTime!==undefined&&(!Number.isFinite(s.sunTime)||s.sunTime<0||s.sunTime>Number.MAX_SAFE_INTEGER))return false;
  if(!['coin','rice','month','pop','quest','orders','lastOrder'].every(n=>Number.isSafeInteger(s[n])&&s[n]>=(n==='lastOrder'?-1:0))||!Number.isFinite(s.part)||!(s.part>=0&&s.part<DURATION)||s.quest>12||!extensionValid(s)||!guideValid(s))return false;
  if(!s.logs.every(l=>Array.isArray(l)&&l.length===2&&l.every(x=>typeof x==='string')))return false;
  for(let [k,b] of Object.entries(s.cells)){

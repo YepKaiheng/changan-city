@@ -41,6 +41,7 @@ const jobs={
 const shore=t=>['mill','wharf','painter','fish'].includes(t);
 const hasSkin=t=>t!=='road'&&t!=='remove';
 function modernize(s){
+ s.sunTime??=legacySunTime(s);
  if(!s.wide){
   // Extend only axes that already reached a former gate. Never replace a player's construction.
   for(let [x,y,dx,dy] of [[-16,1,-1,0],[18,1,1,0],[1,18,0,1],[1,-16,0,-1]]){

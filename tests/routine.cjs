@@ -76,8 +76,41 @@ function tests(){
  assert.equal(townHour(),7.5);const first=townDay();city.part=19.999;
  const prevHour=townHour();city.month++;city.part=0;
  assert(Math.abs(townHour()-prevHour)<.001);assert.equal(first,townDay());
- assert(skyAt(12).night===0&&skyAt(20.5).night===1&&skyAt(18).amber>.9);
- assert(skyAt(19).lamps===1&&skyAt(7).lamps===0);
+ assert(skyAt(12).night===0&&skyAt(21).night===1&&skyAt(19).amber>.9);
+ assert(skyAt(21).lamps===1&&skyAt(7.5).lamps===0);
+ const beforeClock=structuredClone(city);
+ const close=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' 与 '+b+' 应一致');
+ for(const month of [2,3,4,5,22,23])for(let n=0;n<160;n++){
+  const part=n/8;
+  const old={...beforeClock,month,part};delete old.sunTime;
+  city=modernize(old);
+  close(townHour(),(((month+1)%3)*8+part*8/20+7.5)%24);
+  assert.equal(townDay(),Math.floor((month+1+part/20+3.5/8)/3));
+  assert.equal(modernize(structuredClone(city)).sunTime,city.sunTime)
+ }
+ for(const bad of [-1,'12',Infinity,NaN,null])assert(!valid({...beforeClock,sunTime:bad}));
+ for(const rate of [0,.35,1,2,4]){
+  city=structuredClone(beforeClock);
+  for(let i=0;i<16;i++)tickCity(.25,rate);
+  close(city.sunTime-beforeClock.sunTime,4*Math.min(1,rate));
+  close(city.part,4*rate)
+ }
+ city=structuredClone(beforeClock);
+ const duration=[0,0,0,0];
+ let last=0;
+ for(let i=0;i<1800;i++){
+  city.sunTime=beforeClock.sunTime+(i+.5)/10;
+  const light=skyAt(townHour());
+  const slot=light.night===0?0:light.night===1?2:light.amber>0?1:3;
+  duration[slot]++;
+  assert(Math.abs(light.night-last)<.011,'明暗不能跳变');
+  if(slot===1)assert(light.night>=last);
+  if(slot===3)assert(light.night<=last);
+  last=light.night
+ }
+ assert.deepEqual(duration,[1320,180,120,180]);
+ city=structuredClone(beforeClock);
+ console.log('通过：180 秒昼夜、双向 18 秒渐变、12 秒深夜、暂停、倍率与旧档时辰迁移');
  console.log('通过：居民、岗位、儿童入学、跨河通勤、午歇、饮茶、游园、回家及跨月昼夜连续性');
  const record=JSON.stringify(city);
  const posts=JSON.stringify(city.life.posts);lifeMap=null;city=JSON.parse(record);
@@ -94,7 +127,7 @@ function tests(){
  console.log('通过：存读留任、预览无副作用、停业、断路、复工、在家习字、全城迁出');
  populate();
  for(let n=0;n<144;n++){
-  city.rice=10000;advance();syncRoutines();check()
+  city.rice=10000;for(let j=0;j<80;j++)tickCity(.25,1);syncRoutines();check()
  }
  console.log('通过：连续十二年存档校验，岗位与实际用工一致，路径无跨格穿行')
 }
