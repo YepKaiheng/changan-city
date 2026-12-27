@@ -1,0 +1,12 @@
+#mood{display:block;width:100%;margin:7px 0 3px;padding:4px 5px;color:#fce6ae;background:#31545c;border:2px solid #392530;font-size:15px;box-shadow:inset 2px 2px #62858c,inset -2px -2px #1a303d}
+#mission.folded #mood{display:none}
+.parts{display:grid;gap:5px;grid-template-columns:1fr 1fr;font-size:15px}
+#survey{width:100%;image-rendering:pixelated;cursor:crosshair}
+.regionLink{width:100%;border-top:2px dashed #cb9355;padding:6px 0;display:block;text-align:left;font-size:15px}
+.regionLink:hover{background:#ffdc8a}.regionLink b{color:#88301c;margin-right:8px}
+.gateRow .action{margin-left:0}.gateRow span{margin-right:auto}.gateRow b{min-width:54px}
+@media(max-width:560px){#mood{font-size:12px}}
+@media(min-height:571px) and (max-height:690px){.side{gap:10px}.medallion{height:54px;width:54px}.medallion img{height:30px}}
+@media(max-height:570px){.side{gap:5px}}
+@media(max-width:520px) and (max-height:620px){.side{gap:6px}.medallion{height:43px}.medallion img{height:23px}.side [data-do=works]{display:none}}
+@media(max-width:1030px) and (min-height:571px) and (max-height:610px){.side{gap:7px}.medallion{height:49px}.medallion img{height:27px}}

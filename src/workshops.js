@@ -1,0 +1,94 @@
+// 城市边界与四座城门，坐标指向门内最后一格道路
+const LOW=-59,HIGH=61,canals=[-33,5,39];
+const river=x=>canals.some(v=>x===v||x===v+1);
+const riverbank=x=>canals.some(v=>x===v-1||x===v+2);
+const region=(x,y)=>x<-20?1:x>21?2:y<-20?3:y>21?4:0;
+const regionNames=['皇城平原','西陲矿岭','东郊花甸','北山林场','南泽水乡'];
+const gates=[['明德门',1,HIGH],['开远门',LOW,1],['春明门',HIGH,1],['玄武门',1,LOW]];
+const categories=[
+ ['民生',['home','field','well','garden','clinic','manor']],
+ ['农工',['mill','mulberry','weaver','pit','kiln','warehouse']],
+ ['商贸',['market','tea','inn','bazaar','wharf','post']],
+ ['文教',['school','opera','tower','park','watch','arch']]
+];
+categories.forEach(([,items],i)=>items.push(...Object.keys(additions[i])));
+categories.push(['景观',Object.keys(landscapes)]);
+const extraTypes={
+ ...newTypes,
+ clinic:['医馆',220,10,0,'照料三格内的所有住宅。每覆盖 3 户，迁入上限增加 1 人。每月开销 10 文。'],
+ manor:['宅院',420,12,1,'容纳 22 人。附近有水井或桃园再多住 4 人，附近有医馆再多住 6 人。每月开销 8 文。'],
+ mulberry:['桑园',120,3,0,'养蚕制丝，每月产 4 份生丝。两格内若有水井，额外收获 2 份。'],
+ weaver:['织坊',260,9,0,'每月最多织 2 匹绢，每匹消耗 3 份生丝。两格内有桑园，产量上限增加 1 匹。'],
+ pit:['陶土场',130,3,0,'每月开采 5 份陶土。建在河岸时，每月额外得到 3 份。'],
+ kiln:['瓷窑',280,9,0,'每月最多烧制 2 件瓷器，每件消耗 4 份陶土。两格内有陶土场，上限增加 1 件。'],
+ warehouse:['货栈',180,6,0,'16 种货物每种增加 60 格库容。若拆除后超出上限，已入库的货物仍会保留。每月开销 5 文。'],
+ bazaar:['商行',360,14,0,'每月自动售出最多 1 匹绢和 1 件瓷器，分别获 65 文和 80 文。可在工坊中切换为囤货。'],
+ wharf:['码头',320,11,1,'只可建在河岸。每月收入 32 文，所有商行自动售货单价提高 25%，多个码头不叠加。'],
+ post:['驿站',240,8,0,'每连通一座城门，每月可得 18 文。接通开远门并建驿站后，商队会承接丝路货单。'],
+ park:['曲池',200,17,0,'游园赏荷。两格内有茶肆或客栈，增加 9 点繁荣。每月开销 5 文。'],
+ watch:['望楼',280,12,1,'守护三格内的所有住宅。每覆盖一户，额外增加 2 点繁荣。相同住户只计一次，每月开销 8 文。'],
+ arch:['坊门',150,9,0,'两格内每有一座集市或茶肆，增加 4 点繁荣，最多计 4 座。']
+};
+const skins=['原貌','朱砂','青瓷','鎏金','绛雪','竹影'];
+const products=resources;
+const sectors=['农桑','制器','商贸'];
+// 每座建筑的行业和用工数。住宅、官营服务设施不占作坊的劳力。
+const jobs={
+ ...extraJobs,
+ field:[0,2],mill:[0,3],mulberry:[0,2],pit:[1,2],weaver:[1,3],kiln:[1,3],
+ market:[2,2],tea:[2,2],inn:[2,3],opera:[2,3],bazaar:[2,2],wharf:[2,3],post:[2,2]
+};
+const shore=t=>['mill','wharf','painter','fish'].includes(t);
+const hasSkin=t=>t!=='road'&&t!=='remove';
+function modernize(s){
+ if(!s.wide){
+  // Extend only axes that already reached a former gate. Never replace a player's construction.
+  for(let [x,y,dx,dy] of [[-16,1,-1,0],[18,1,1,0],[1,18,0,1],[1,-16,0,-1]]){
+   if(s.cells[x+','+y]?.t!=='road')continue;
+   for(let i=x+dx,j=y+dy;i>=LOW&&i<=HIGH&&j>=LOW&&j<=HIGH;i+=dx,j+=dy){
+    if(!s.cells[i+','+j])s.cells[i+','+j]={t:'road',x:i,y:j,lv:1}
+   }
+  }
+  s.wide=true
+ }
+ s.stock=resources.map((_,i)=>s.stock?.[i]??0);
+ s.works??=[];s.policy??=1;s.bricksFirst??=false;s.furnitureFirst??=false;
+ s.priority??=0;s.hoard??=false;s.silkOrders??=0;s.lastSilk??=-1;s.brush??=0;
+ s.paving??=0;s.found??=[];s.unreadViews??=false;
+ return s
+}
+function extensionValid(s){
+ return [s.bricksFirst,s.furnitureFirst,s.wide,s.unreadViews].every(v=>v===undefined||typeof v==='boolean')&&
+ validRoad(s.paving??0)&&(s.found===undefined||Array.isArray(s.found)&&new Set(s.found).size===s.found.length&&s.found.every(i=>Number.isInteger(i)&&!!wonders[i]))&&
+ (s.stock===undefined||Array.isArray(s.stock)&&[4,resources.length].includes(s.stock.length)&&s.stock.every(n=>Number.isSafeInteger(n)&&n>=0))&&
+ [0,1,2].includes(s.priority??0)&&skins[s.brush??0]!==undefined&&Number.isInteger(s.brush??0)&&[0,1,2].includes(s.policy??1)&&
+ (s.works===undefined||Array.isArray(s.works)&&new Set(s.works).size===s.works.length&&s.works.every(n=>[0,1,2,3,4].includes(n)))&&typeof (s.hoard??false)==='boolean'&&
+ Number.isSafeInteger(s.silkOrders??0)&&(s.silkOrders??0)>=0&&Number.isSafeInteger(s.lastSilk??-1)
+}
+function allocate(active,live){
+ const labor=workforce(),demand=[0,0,0],staff=[0,0,0],idle=new Set(),closed=new Set();
+ let free=labor;
+ for(let j=0;j<3;j++){
+  const sector=(j+city.priority)%3;
+  for(let b of active){
+   const job=jobs[b.t];if(!job||job[0]!==sector)continue;
+   if(b.closed){closed.add(key(b.x,b.y));continue}
+   const need=job[1];demand[sector]+=need;
+   if(need<=free){free-=need;staff[sector]+=need}
+   else idle.add(key(b.x,b.y))
+  }
+ }
+ const links=gates.map(([,x,y])=>kind(x,y)==='road'&&live.has(key(x,y)));
+ return {labor,free,staff,demand,idle,closed,links,gateCount:links.filter(Boolean).length}
+}
+function silkOrder(){
+ const [silk,china,price]=[[4,2,1000],[3,4,1200],[6,3,1480],[4,5,1600]][season()];
+ let reason=city.lastSilk===Math.floor(city.month/3)?'本季已交付':!stats.links[1]?'请接通开远门':!count('post')?'需要营业中的驿站':city.stock[2]<silk||city.stock[3]<china?'绢帛或瓷器不足':'';
+ return {silk,china,price,reason}
+}
+function serviceRange(x,y){
+ const near=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))<=3;
+ const services=stats.active.filter(b=>b.t===mode&&b!==relocate);
+ return stats.active.filter(b=>isHome(b.t)&&near({x,y},b))
+  .map(b=>({b,added:!services.some(q=>near(q,b))}))
+}

@@ -1,0 +1,22 @@
+# 运行时导出的存档、备份和本机构建产物只保留在本地。
+/*
+!/.gitignore
+!/README.md
+!/build.cjs
+!/changan.ico
+!/src/
+!/tests/
+!/desktop/
+!/docs/
+!/font/
+/font/*
+!/font/OFL.txt
+!/font/town.woff
+!/audio/
+/audio/*
+!/audio/market.mp3
+*.json
+*.log
+*.tmp
+Thumbs.db
+.DS_Store

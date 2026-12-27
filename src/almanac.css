@@ -1,0 +1,87 @@
+#resources .resource{color:#542d22;background:none;text-shadow:none}
+#resources .resource:hover{background:#ffc85e70}
+#civic{position:absolute;top:calc(100% + 14px);width:calc(100% + 6px);left:-3px;display:grid;grid-template-columns:1.18fr 1fr;padding:5px;gap:3px}
+#mission.folded #civic{top:43px;left:0;width:100%}
+#civic button{display:flex;align-items:center;justify-content:center;min-height:31px;gap:4px;font-size:14px;white-space:nowrap;line-height:1.3}
+#civic img{width:21px;height:21px}
+#civic .waitingCount,#civic .houseCount{background:#335a6c;box-shadow:inset 2px 2px #577783,inset -2px -2px #182739}
+#civic .waitingCount{color:#96e2d6}
+#civic .dispatch{grid-column:1/-1;text-align:left;background:#193643;padding:5px 0;gap:12px}
+#civic .dispatch.fresh{background:#803824;color:#ffdf80}
+#civic .dispatch img{width:36px;height:38px;object-fit:contain}
+#civic .dispatch span{display:flex;flex-direction:column;gap:2px}
+#civic small{color:#fff2ca;font-size:13px}
+#civic .dispatch:after{content:'›';color:#ffcc63;font-size:22px}
+#modal.civicOpen{width:min(716px,95vw);max-height:93dvh}
+#modal.civicOpen #body{padding:15px}
+.civicTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:13px}
+.civicTabs .unread{position:relative}
+.civicTabs .unread:after{content:'';position:absolute;top:-4px;right:-4px;width:8px;height:8px;background:#fa5026;border:2px solid #5f2319}
+.rosterTitle{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px;color:#75351d;margin-bottom:7px;font-size:17px}
+.rosterTitle span{font-size:14px}
+.roster{display:grid;grid-template-columns:minmax(175px,1fr) minmax(0,1.92fr);gap:12px}
+.personList,#personal,.familyBlock,.residence,.edict,.memory{background:#f6d99f;border:2px solid #b47848;box-shadow:inset 2px 2px #ffebbc,inset -2px -2px #daab67}
+.personList{display:flex;flex-direction:column;min-width:0}
+#findPerson{width:calc(100% - 12px);margin:6px;background:#fff1cc;color:#43251e;border:2px solid #935b33;padding:6px 8px;font-size:15px;user-select:text;outline-color:#236059}
+#matchesPeople{overflow-y:auto;overscroll-behavior:contain;position:relative;scrollbar-width:thin;scrollbar-color:#b17744 transparent;height:clamp(225px,38vh,344px);padding:0 4px 4px}
+.personRow{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:2px solid transparent;border-bottom:2px dashed #d3a166;padding:4px;line-height:1.35}
+.personRow:hover,.familyChips button:hover{background:#ffdf92}
+.personRow.chosen{background:#ffcd60;border:2px solid #9a5023;box-shadow:inset 2px 2px #ffeb9b,inset -2px -2px #e99c48}
+.personRow img{width:39px;height:41px}
+.personRow span{display:flex;flex-direction:column;flex:1}
+.personRow b{font-size:16px}
+#body .personRow small{font-size:13px;color:#82401f}
+.personRow i{font-style:normal;color:#a32d20;font-size:12px}
+#personal{display:flex;flex-direction:column;padding:13px;min-width:0;background:#ffe7b5}
+.personHero,.dispatchHead{display:flex;gap:15px;align-items:center;font-size:16px;line-height:1.6}
+.personHero .portrait,.dispatchHead img{width:79px;height:83px;object-fit:contain;flex-shrink:0}
+.personHero img,.dispatchHead .portrait{box-shadow:0 0 0 2px #744529,2px 4px #ba8045}
+#body .personHero h3,#body .dispatchHead h3{font-size:24px;margin-bottom:4px}
+#body p.story{margin:12px 0;line-height:1.6}
+.familyBlock,.residence,.edict,.memory{padding:9px 11px;margin:6px 0;color:#70401d}
+.familyBlock{margin-top:auto;font-size:15px}
+.familyChips{display:flex;gap:4px;flex-wrap:wrap;margin:5px 0 0}
+.familyChips button,.memory button{display:inline-flex;align-items:center;gap:3px;font-size:14px;background:#ffecb9;border:2px solid #be834d;padding:2px 6px 2px 2px;color:#572b1d}
+.familyChips img,.memory img{width:23px;height:24px}
+#body .familyNote{font-size:14px;margin:9px 0 0;color:#824524}
+.memory{background:#fae6b9;font-size:15px;line-height:1.55}
+.wish,.wishDone{display:flex;align-items:center;gap:6px;background:#f2cc87;padding:6px 8px;margin:0 0 8px;font-size:14px}
+.wish span{flex:1}.wishDone{color:#215641;background:#d8de9f}
+.wish button.action{flex:0 0 auto;font-size:14px;min-height:35px;padding:4px 7px}
+.dispatchHead{padding:4px 8px 9px}
+#body p.letterBody{font-size:18px;line-height:1.65;border-block:2px dashed #d4a051;padding:13px 0}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.answers button{background:#2b535f;color:#ffe8a9;border:3px solid #2c2029;padding:10px 5px;box-shadow:inset 3px 3px #668691,inset -3px -4px #142c3a;display:flex;flex-direction:column;gap:4px;align-items:center}
+.answers b{font-size:19px}
+.answers span{color:#fff7d4;font-size:15px}
+.meter{background:#6b3f33;border:2px solid #532926;height:16px;margin:7px 0}
+.meter div{background:#48997a;box-shadow:inset 0 3px #89d69c;height:100%}
+@media(max-width:1190px){#civic button{font-size:13px}}
+@media(max-height:720px),(max-width:714px){
+ #civic button{min-height:27px;font-size:12px}
+ #civic .dispatch{gap:5px;padding:1px}
+ #civic .dispatch img{width:24px;height:26px}
+ #civic .dispatch b{display:none}
+ #civic .dispatch small{font-size:12px}
+ #civic .houseCount img{display:none}
+}
+@media(max-width:600px){
+ #modal.civicOpen #body{padding:9px}.civicTabs{gap:3px;margin-bottom:6px}
+ #body .civicTabs button{min-height:36px;font-size:14px;padding-inline:1px}
+ .rosterTitle{font-size:14px}.rosterTitle span{font-size:12px}
+ .roster{display:block}
+ #matchesPeople{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:45px;height:95px;gap:2px}
+ .personRow{padding:2px;gap:4px}.personRow img{width:31px;height:33px}.personRow b{font-size:14px}
+ #body .personRow small{font-size:11px}
+ #personal{margin-top:6px;padding:9px}.personHero img.portrait,.dispatchHead img{width:57px;height:60px}
+ #body .personHero h3,#body .dispatchHead h3{font-size:19px}
+ .personHero,.dispatchHead{font-size:14px;gap:10px}
+ #body p.story{margin:7px 0;font-size:14px}
+ .familyBlock{padding:6px;font-size:14px}
+ .familyChips button{font-size:12px}
+ #body p.letterBody{font-size:16px}
+ .answers{grid-template-columns:1fr;gap:6px}
+ .answers button{padding:9px;flex-direction:row;justify-content:space-between}.answers b{font-size:15px}.answers span{font-size:13px}
+}
+@media(max-height:570px){#mission:not(.folded) #civic{display:none}}
+@media(max-height:680px) and (min-width:1031px){#plan{display:none}}

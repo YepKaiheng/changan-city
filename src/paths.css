@@ -1,0 +1,92 @@
+#tabs button:nth-child(5){margin-left:0}
+#tabs .catalogueBtn{margin-left:5px}
+#tabs [data-do=views]{position:relative;background:#35665a;box-shadow:inset 3px 3px #67967a,inset -3px -4px #1a383a}
+#tabs .fresh:after{content:'';position:absolute;right:-3px;top:-5px;width:10px;height:10px;border:2px solid #361d25;background:#ea402e;box-shadow:inset 2px 2px #ffba5b}
+#body .catmenu{grid-template-columns:repeat(6,minmax(0,1fr))}
+#mode{padding-block:3px;margin-bottom:4px}
+#mode [data-do=roadMenu]{white-space:nowrap;background:#426a67;box-shadow:inset 2px 2px #74a488}
+#modal.roadOpen{width:min(742px,96vw);max-height:95dvh}
+#modal.viewsOpen{width:min(856px,96vw);max-height:95dvh}
+#modal.viewsOpen #body,#modal.roadOpen #body{padding:16px}
+.paveScene{position:relative;border:3px solid #542f25;overflow:hidden}
+.paveScene img{display:block;width:100%;image-rendering:pixelated}
+.paveScene b{background:#1e3b49;color:#ffeaa9;padding:6px 10px;border:2px solid #2d1b29;position:absolute;top:7px;left:7px;font-size:17px;box-shadow:inset 2px 2px #537879}
+.paveLabel,.viewSummary{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.paveLabel{font-size:18px;margin:13px 0 6px;color:#77381e}
+.paveLabel small{font-size:14px;color:#835432}
+.paveOptions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.paveOptions .look{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 0 7px;background:#f7d99b;box-shadow:inset 3px 3px #ffefb3,inset -3px -4px #dba054;color:#562816;border:2px solid #935832;font-size:16px;min-width:0;text-shadow:none}
+.paveOptions .look img{width:78%;height:auto;object-fit:contain;image-rendering:pixelated}
+.paveOptions .look:hover,.viewList button:hover,.recipe button:hover{background:#fff6d0}
+.paveOptions .look[aria-pressed=true],.viewList button[aria-pressed=true]{background:#295666;color:#ffedb7;border-color:#392436;box-shadow:inset 3px 3px #60999a,inset -3px -4px #18323e}
+#body .paveOptions+.paveLabel{margin-top:14px}
+#modal.roadOpen #body p{margin:12px 0 8px}
+#modal.roadOpen .actions{margin-top:7px}
+.viewSummary{background:#733626;color:#fff0b0;padding:8px 12px;border:2px solid #421f21;box-shadow:inset 2px 2px #b96335;margin-bottom:10px}
+.viewSummary b{white-space:nowrap;font-size:17px}
+.viewSummary span{color:#ffdf9c;font-size:14px;line-height:1.4}
+.viewBook{display:grid;grid-template-columns:1.52fr 1fr;gap:12px}
+.viewList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.viewList button,.recipe>*{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;background:#f6d99a;color:#6c442c;border:2px solid #a46d3b;box-shadow:inset 2px 2px #ffecaf,inset -2px -3px #d7a356;padding:4px 0 6px;font-size:16px}
+.viewList button{min-height:48px}
+.viewList i{font-size:13px;font-style:normal;display:grid;place-content:center;width:24px;height:24px;background:#a4482b;color:#ffe89f;border:2px solid #70321f;box-shadow:inset 1px 1px #ef9953}
+.viewList img{width:33px;height:36px;object-fit:contain;image-rendering:pixelated}
+.viewList .known{background:#ffebb8}
+.viewList .alive{color:#143d34;border-color:#426442;background:#c5dd80;box-shadow:inset 2px 2px #e6f8ae,inset -2px -3px #98b566}
+.viewDetail{border:2px solid #9b5f32;background:#fff4cb;padding:10px;box-shadow:inset 3px 3px #eed190;display:flex;flex-direction:column;gap:9px}
+.sceneHeader{display:flex;align-items:center;justify-content:center;gap:12px}
+.sceneHeader img{width:92px;height:78px;object-fit:contain;image-rendering:pixelated}
+.sceneHeader small{color:#825331;font-size:14px}
+#body .sceneHeader h3{font-size:24px;color:#8c3429;margin:3px 0}
+.clue{font-size:16px;line-height:1.55;color:#60351f;min-height:3.1em}
+.recipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.recipe>*{flex-direction:column;line-height:1.1;font-size:15px;color:#5a352a}
+.recipe>:first-child{border-color:#963d21;background:#ffcd79}
+.recipe img,.recipe span{width:90%;height:48px;object-fit:contain;image-rendering:pixelated}
+.recipe span{font-size:34px;color:#b6753a;display:grid;place-content:center}
+.viewReward{text-align:center;color:#28603f;font-size:16px}
+#body .viewDetail .actions,#body .viewDetail p{margin:0}
+.viewRules{font-size:14px;line-height:1.5;color:#814f2b}
+.viewBook+.viewRules{margin-top:10px}
+@media(max-width:880px){
+ .viewList button{font-size:14px}.viewList img{width:25px;height:27px}.viewList i{width:20px;height:21px;font-size:12px}
+ #tabs button{padding-inline:8px}.openMark{margin-left:4px}
+}
+@media(max-width:750px){
+ #modal.viewsOpen #body,#modal.roadOpen #body{padding:10px}
+ .viewBook{display:flex;flex-direction:column-reverse;gap:9px}
+ .viewList button{min-height:42px}
+ .viewDetail{gap:6px;padding:8px}
+ .sceneHeader img{height:54px;width:68px}
+ .recipe>*{font-size:14px;gap:1px}
+ .recipe img,.recipe span{height:38px}
+ .clue{font-size:15px;min-height:0}
+ .viewRules,.viewSummary span{font-size:13px}.viewSummary b{font-size:15px}.viewSummary{padding:6px}
+ #tabs button{padding-inline:6px}.openMark{display:none}
+ .paveOptions .look{font-size:14px}.paveScene b{font-size:14px;top:3px;left:3px;padding:3px 6px}
+}
+@media(max-width:560px){
+ #tabs{gap:1px}#tabs button{padding-inline:clamp(0px,calc((100vw - 292px)/18),6px);font-size:12px}
+ #tabs .catalogueBtn{margin-left:0}#tabs .swatch{display:none}
+ #mode{padding:3px;gap:4px;max-width:92vw}#mode button{padding-inline:4px}
+ #body .catmenu .action{font-size:12px;padding:1px;line-height:1.2}
+ .paveOptions{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .paveOptions .look{font-size:14px;gap:0;padding:1px 0 5px}.paveOptions .look img{max-width:76px}
+ .paveLabel,.paveLabel small{font-size:14px}.paveLabel small{font-size:12px}
+ .viewList{gap:3px}
+ .viewList button{font-size:13px;gap:2px}
+ .viewList i{font-size:11px;width:17px;height:18px;border:1px solid #70321f}
+ .viewList img{width:21px}
+}
+@media(max-width:389px){
+ #body .catmenu .action{font-size:11px}
+ .viewList button{flex-direction:column;font-size:13px;gap:3px}
+ .viewList i{width:22px}
+ .viewList img{width:29px}
+ #modal.roadOpen #body,#modal.viewsOpen #body{padding:7px}
+}
+@media(max-height:610px){
+ .paveScene img{max-height:106px;object-fit:cover}
+ .paveOptions .look img{max-width:68px}.paveLabel{margin-top:6px}
+ .viewDetail{gap:5px}.viewList button{min-height:39px}
+}
