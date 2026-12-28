@@ -1,10 +1,11 @@
 // node tests/civic.cjs — 使用独立内存城池，不会访问浏览器存档。
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const scripts=['expansion','scenes','chapters','workshops','households','court','terrain','minds','model','people'];
+const scripts=['expansion','scenes','chapters','workshops','households','kin','court','terrain','minds','materials','model','people'];
 const code=scripts.map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n');
 vm.runInNewContext(code+'\n('+tests.toString()+')()',{assert:require('node:assert/strict'),console,toast(){},refresh(){},structuredClone});
 function tests(){
  const clone=structuredClone,original=clone(city);
+ delete original.land; // 本组沿固定的旧城坐标拆路迁户，种子地图另测。
  const load=s=>{city=clone(s);stats=calculate();initHouseholds()};
  const check=()=>{
   assert(valid(city),'存档必须有效');
@@ -27,7 +28,7 @@ function tests(){
  const old=clone(original);delete old.life;assert(valid(old));load(old);check();assert.equal(city.pop,32);
  const bad=clone(original);bad.life.families[0][1]=20;assert(!valid(bad));
  for(let i=0;i<20;i++)turn();
- assert.equal(city.pop,stats.cap);
+ assert.equal(city.pop+[...register.homes.values()].reduce((s,u)=>s+u.free-roomLeft(u),0),stats.cap);
  const home=register.homes.values().next().value,ids=home.families.map(h=>h[0]),cap=city.pop;
  const oldHome=home.b,next=seedCell('home',-1,2);
  moveHousehold(oldHome,next);delete city.cells[key(oldHome.x,oldHome.y)];city.cells['-1,2']=next;update();

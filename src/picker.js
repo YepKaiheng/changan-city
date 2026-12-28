@@ -19,6 +19,7 @@ function pickerProblem(t){
  if(locked(t))return lockText(t);
  if(t==='grand'&&stats.hasGrand)return '大明宫限建一座';
  if(data[t][1]>city.coin)return '还差 '+num(data[t][1]-city.coin)+' 文';
+ if(buildNeeds(t).why)return buildNeeds(t).why;
  if(picker.site)return problem(t,...picker.site);
  return ''
 }
@@ -28,7 +29,7 @@ function catalogue(){
  if(site){
   const connected=linked('home',...site);
   location='<div class="plotLine">'+(connected?'<b class="good">已通路</b>':'<b class="bad">未通路 · 可布景</b>')+
-   ' · '+plotName(...site)+'<button data-do="freePick">换个位置</button></div>'
+   ' · '+plotName(...site)+(forestHere(...site)?'<button data-do="cutHere">伐木 +6</button>':'')+'<button data-do="freePick">换个位置</button></div>'
  }
  return '<div class="catalogue"><div class="plans">'+
   '<div class="pickerTools"><label class="findPlan"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 1H9V2H11V4H12V9H11V10H12V11H13V12H14V13H15V15H12V14H11V13H10V12H9V11H3V10H1V8H0V4H1V2H3ZM3 4H2V8H4V9H8V8H10V4H8V3H4V4Z"/></svg>'+
@@ -92,7 +93,7 @@ function previewPlan(){
  const note=why?'<div class="bad">'+why+'</div>':site?siteEstimate(t):j&&stats.free<j[1]?'<div class="bad">劳力紧张，可去工坊调配人手</div>':'';
  pane.innerHTML='<div class="selectedArt"><img src="'+paintChoice(t,skin)+'" alt=""><div><h3>'+label(t)+'</h3>'+val('coin',d[1]+' 文')+'<br>'+val('rich','+'+d[2])+'</div></div>'+
   '<div class="needs">'+(scenic(t)?'景观 · 无须通路或招工':j?sectors[j[0]]+' · 用工 '+j[1]+' 人　空闲 '+stats.free+' 人':'无须招工')+'</div>'+
-  '<p>'+d[4]+'</p><div class="samples">'+samples+'</div>'+
+  showConstructionCost(t)+'<p>'+d[4]+'</p><div class="samples">'+samples+'</div>'+
   '<div class="planBottom">'+note+
   (locked(t)?button('condition','查看解锁条件','light'):button('usePlan',why?'暂不可建':(site?'在此建造':'选用')+' · '+label(t)+(site?'　'+d[1]+' 文':''),'',!!why))+'</div>'
 }

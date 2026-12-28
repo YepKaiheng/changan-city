@@ -42,6 +42,7 @@ function resource(k,title,n,add,sub=''){
  return '<button class="resource" data-do="'+(k==='pop'?'census':'ledger')+'" title="'+(k==='pop'?'查看居民与住处':'查看收支与繁荣详情')+'">'+pic(k)+'<small>'+title+(add!==null?'<em class="'+(add<0?'bad':'')+'">'+signed(add)+'</em>':'')+'</small><strong>'+value+(sub?'<span> / '+sub+'</span>':'')+'</strong></button>'
 }
 function refresh(){
+ $('#stockChip').innerHTML=stockSummary()+'<i>建材 ›</i>';
  syncRoutines();updateClock(townHour());mentor();updateCivic();discoverViews();
  $('#year').textContent=dateText();
  $('#month').textContent=seasonName()+' · '+months[city.month%12];
@@ -62,16 +63,19 @@ function dock(){
   return '<button class="tool '+(mode===t?'active ':'')+(lock?'locked ':'')+t+'" data-tool="'+t+'" aria-pressed="'+(mode===t)+'">'+(t==='road'?'<img alt="" src="'+roadThumb(city.paving)+'">':hasSkin(t)?'<img alt="" src="'+paintChoice(t,city.brush)+'">':pic(t))+'<b>'+label(t)+'</b><span class="cost">'+(t==='remove'?'返半价':lock?'待解锁':pic('coin')+data[t][1])+'</span></button>'
  }
  $('#dock').innerHTML=items.map(tool).join('')+tool('remove');
- const m=$('#mode');m.hidden=!mode;
+ const m=$('#mode');m.hidden=!mode&&!harvestMode;
+ if(harvestMode)m.innerHTML='<span>'+harvestHint(harvestMode)+'</span><button data-do="depot">建材库</button><button data-do="cancel">取消</button>';
  if(mode){
   const hint=relocate?'迁移'+label(mode)+' · 点击空地，免费迁移':mode==='remove'?'点击建筑或道路拆除，返还一半铜钱':
    mode==='road'?roadName(city.paving)+(painting?' · 刷旧路免费':' · 拖动铺路，过河 45 文') :
    label(mode)+' · '+(scenic(mode)?'任选陆地，无须临街':shore(mode)?'选择临河的亮格':'点击带 + 的亮格建造');
-  m.innerHTML='<span>'+hint+'</span>'+(mode==='road'?'<button data-do="roadMenu">换样式</button>':'')+'<button data-do="cancel">取消</button>'
+  const bill=relocate?'':buildNeeds(mode).summary;
+  m.innerHTML='<span>'+hint+(bill?' · '+bill:'')+'</span>'+(mode==='road'?'<button data-do="roadMenu">换样式</button>':'')+'<button data-do="cancel">取消</button>'
  }
- canvas.classList.toggle('build',!!mode);hideTip()
+ canvas.classList.toggle('build',!!mode||!!harvestMode);hideTip()
 }
 function choose(t,b=null,paint=false){
+ harvestMode=0;
  if(t==='grand'&&!b&&city.quest>=requirement(t)&&!builtProject(4)){show('works');return}
  if(t&&!b&&city.quest<requirement(t)){show('locked',t);return}
  stopFollowing();mode=mode===t&&!b?null:t;painting=mode==='road'&&paint;relocate=b;hover=null;dock()
@@ -84,8 +88,9 @@ const row=(k,v,cls='')=>'<div class="row"><span>'+k+'</span><b class="'+cls+'">'
 const group=(...a)=>'<div class="group">'+a.join('')+'</div>';
 const val=(k,n)=>'<span class="value">'+pic(k)+n+'</span>';
 function show(type,extra){
- if(['pave','views','catalogue'].includes(type))$('#toast').hidden=true;
+ if(['pave','views','catalogue','depot','network','familyNews','census','visitors','workPlot'].includes(type))$('#toast').hidden=true;
  menu=type;hideTip();hover=null;
+ $('#modal').classList.toggle('kinOpen',type==='network');
  $('#modal').classList.toggle('worldOpen',type==='world');
  $('#gameArea').inert=true;
  let title='',html='';
@@ -97,6 +102,10 @@ function show(type,extra){
  else if(type==='catalogue'){title=picker.site?regionNames[region(...picker.site)]+' · 在此建造':'选择建筑';html=catalogue()}
  else if(type==='practice'){title='坊间事件演练';html=eventSchool()}
  else if(type==='welcome'){title='初到长安';html=welcomePanel()}
+ else if(type==='depot'){title='建材库 · 采集与贸易';html=materialsPanel()}
+ else if(type==='workPlot'){title='开山取石';html=gatherPanel()}
+ else if(type==='network'){title='街坊关系网';html=familyNetwork()}
+ else if(type==='familyNews'){title='长安 · 城中家事';html=familyNews()}
  else if(type==='world'){title='山河种子 · 地图预览';html=seedPanel()}
  else if(type==='confirmLand'){title='确认山河';html=confirmLand()}
  else if(type==='day'){title='长安一日';html=dayPanel()}
@@ -129,7 +138,7 @@ function show(type,extra){
  }else if(type==='trade'){
   title='往来商队';
   const [name,desc,rice,money,pop]=order();
-  html='<h3>'+seasonName()+'令 · '+name+'</h3><p>'+desc+' 订单每季更新一次。</p>'+
+  html=actions(button('depot','建材贸易 · 木材与石料','light'))+'<h3>'+seasonName()+'令 · '+name+'</h3><p>'+desc+' 订单每季更新一次。</p>'+
   group(row('交付粮食',val('rice',rice+' 石')),row('所需人口',val('pop',pop+' 人')),row('报酬',val('coin',money+' 文')))+
   actions(button('order',!orderReady()?'本季已交付':city.pop<pop?'人口不足':city.rice<rice?'粮食不足':'交付订单', '',!canTrade()))+
   '<h3>粮市</h3>'+row('库存',val('rice',city.rice)+'　'+val('coin',city.coin))+
@@ -163,7 +172,7 @@ function show(type,extra){
    html+=memberViews(b)+houseInfo(b)+onSite(b);
    if(up&&b.lv<3){
     html+='<p>下一级增加 '+({home:'6 个床位',field:'12 石月产',market:'16 文月收',tea:'16 文月收',inn:'24 文月收',school:'1 名迁入上限，月支出多 6 文',mill:'16 石月产',opera:'20 文月收'}[t])+'，繁荣 +4。</p>'+
-     actions(button('upgrade','升级 · '+upgradeFee(b)+' 文','',city.coin<upgradeFee(b)))
+     showConstructionCost(t,b.lv)+actions(button('upgrade','升级 · '+upgradeFee(b)+' 文','',city.coin<upgradeFee(b)||!!buildNeeds(t,b.lv).why))
    }
    html+=t==='hall'?actions(button('ledger','查看城务'),button('quests','营建令','light')):actions(t==='road'?'':button('move','迁移','light'),button('removeOne','拆除','danger'))
   }
@@ -189,8 +198,10 @@ function show(type,extra){
    '<h3>寻找胜景</h3><p>在「景观」里挑选花木亭台，放到任意空地。点「胜景」读传闻，猜出三项搭配。集齐后自动加成，点「前往胜景」可在地图上找到它们。不同胜景可以共用建筑。</p>'+
    '<h3>粮食与商贸</h3><p>每两人每月消耗 1 石粮，麦田靠近水井能增产。集市靠近民居、茶肆靠近集市能增收。相邻加成范围为横竖各两格，包含对角。点击下方分类查看该类的全部建筑。</p>'+
    '<h3>工坊与皮肤</h3><p>在农工栏建桑园和织坊，或建陶土场和瓷窑。选择商行自动售货，或在工坊囤货，等商队前来收购。缺工时调整行业优先级。木材和陶土不够时，可在工坊切换优先生产的货物。点击下方皮肤设定新建筑外观，已建建筑可以单独换装。</p>'+
-   '<h3>选择建筑</h3><p>点分类看全部 18 种建筑，按 B 查看图鉴，按 / 搜索。点图看详情，点价格直接选用。先点空地可预览建成后的变化，再点「在此建造」。屋顶遮挡时按 G 打开网格，按格子选地。</p>'+
+   '<h3>选择建筑</h3><p>点分类查看全部建筑，按 B 查看图鉴，按 / 搜索。点图看详情，点价格直接选用。先点空地可预览建成后的变化，再点「在此建造」。屋顶遮挡时按 G 打开网格，按格子选地。</p>'+
    '<h3>快速营建</h3><p>点已建的建筑，选「照样再建」可沿用外观再建一座。下方保留最近选用的六种建筑。升级需要另付铜钱。</p>'+
+   '<h3>采集与营建</h3><p>点上方木材与石料进入建材库。点击亮格砍树或开山，或向商队买卖材料。领取第二道赏钱后可造伐木场和石料厂，每月自动补货。石料厂靠山更高产。</p>'+
+   '<h3>家庭和关系</h3><p>点户籍里的关系网查看恋人、配偶、父母、孩子和朋友。点城中家事查看婚讯、添丁、疾病与离世。病人会在家休养，医馆可以缩短病程。年满 65 岁会告老。</p>'+
    '<h3>地形与街坊</h3><p>从设置或舆图进入「山河种子」，可预览新地形。把完整种子码发给朋友就能重现同一张地图。山峰不可营建，山麓利采铁种药，林地利伐木养蜂，湖岸利捕鱼行舟。点击左上角时辰查看大家想去的地方。去户籍看个人的想法、钱袋和熟人。</p>'+
    '<h3>新城经营</h3><p>点舆图可修通官道、开发远郊。在城务调整税率、查看民心。秋季增产，冬季减产，营造司可疏浚御河抵御冬荒。</p>'+
    '<h3>地图操作</h3><p>拖动地图，滚轮或双指缩放。铺路时用鼠标右键拖动地图。按 Esc 或点右键取消选择，空格暂停，数字键 1、2、4 切换速度。打开窗口时游戏自动暂停。</p>'+
@@ -216,7 +227,7 @@ function changeCity(s){
 }
 function action(a){
  if(/^density[0-2]$/.test(a)){prefs.density=+a.slice(-1);save();show('settings');return}
- if(worldAction(a)||trainingAction(a)||mentorAction(a)||dayAction(a)||pavingAction(a)||viewAction(a)||civicAction(a)||pickerAction(a)||councilAction(a)||panelAction(a))return;
+ if(materialAction(a)||kinAction(a)||worldAction(a)||trainingAction(a)||mentorAction(a)||dayAction(a)||pavingAction(a)||viewAction(a)||civicAction(a)||pickerAction(a)||councilAction(a)||panelAction(a))return;
  if(['industry','gates','styles','skinOne','settings','ledger','guide','trade','logs','quests','festival'].includes(a)){show(a);return}
  switch(a){
   case 'hold':{ 
@@ -258,7 +269,7 @@ function action(a){
   }
   case 'upgrade':{
    const cost=upgradeFee(focus);
-   if(city.coin<cost||focus.lv>=3)break;
+   if(city.coin<cost||focus.lv>=3||!spendMaterials(focus.t,focus.lv))break;
    city.coin-=cost;focus.lv++;closeMenu();finish();if(stats.live.has(key(focus.x,focus.y)))nextLesson(3);burst(focus.x,focus.y,label(focus.t)+'升至'+chinese(focus.lv)+'级');break
   }
   case 'move':closeMenu();choose(focus.t,focus);break;

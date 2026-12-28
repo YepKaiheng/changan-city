@@ -96,7 +96,7 @@ function lightTown(queue,h){
     else if(t==='ribbons')wick(6,-43,17);
     continue
    }
-   if(['field','paddy','range','orchard','mine','lumber','pit','apiary','mulberry','teaFarm','veg','herb','garden','plum','well','fish'].includes(t))continue;
+   if(['field','paddy','range','orchard','mine','quarry','lumber','pit','apiary','mulberry','teaFarm','veg','herb','garden','plum','well','fish'].includes(t))continue;
    const home=isHome(t),late=['inn','tea','market','tavern','lantern','opera','foodstall','post','stage','bazaar'].includes(t);
    const stagger=(mix32(doorOf(b))%100)/100;
    const rest=home?21.8+stagger*2:late?21.2+stagger*1.75:19.8+stagger;

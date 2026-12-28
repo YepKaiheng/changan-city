@@ -76,8 +76,9 @@ function civicMonth(hungry){
  const annual=city.month%12===11;
  city.life.levy+=stats.tax;
  if(annual)yearEnd();
+ if(!hungry)prepareBirths();
  const move=migrationMonth(hungry);
- city.month++;
+ city.month++;regrowForest();kinMonth();
  if(city.festival&&!--city.festival)log('灯会圆满落幕，坊市恢复日常。');
  if(hungry)toast('粮食不足，已暂停迁入。请建农田或前往商队购粮。','warn');
  else if(city.month%3===0)log(seasonName()+'季来临，商队带来了新订单。');

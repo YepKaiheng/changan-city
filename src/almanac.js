@@ -6,12 +6,15 @@ function updateCivic(){
  const l=city.life,a=l.audit,e=l.event,r=l.last;
  const news=r&&!r.read&&(!e||city.month%12===0)?'yearbook':e?'letter':'exam';
  const person=news==='letter'?resident(e.id):null;
+ const recent=l.chronicle.find(([m,k])=>city.month-m<=4&&[0,1,2,5,7,8].includes(k));
+ const wire=recent?resident(recent[2]).name+' · '+kinNames[recent[1]]:'亲友与家事';
  $('#civic').innerHTML='<button class="houseCount" data-do="census">'+pic('pop')+'户籍 '+register.inside.length+' 户</button>'+
  '<button class="waitingCount" data-do="visitors">候迁 '+register.outside.length+' 户</button>'+
  '<button data-do="'+news+'" class="dispatch '+(news==='exam'?'':'fresh')+'">'+
  (person?face(person):pic(news==='exam'?'book':'coin'))+'<span><b>'+
  (news==='exam'?'朝廷考核':news==='yearbook'?'岁报已到':'坊间来信')+'</b><small>'+
- (news==='exam'?decrees[a.kind][0]+' · 余'+(a.due-city.month+1)+'月':news==='yearbook'?'查看上年赏罚':incidents[e.kind][0])+'</small></span></button>'
+ (news==='exam'?decrees[a.kind][0]+' · 余'+(a.due-city.month+1)+'月':news==='yearbook'?'查看上年赏罚':incidents[e.kind][0])+'</small></span></button>'+
+ '<button data-do="familyNews" class="familyWire">'+wire+' ›</button>'
 }
 function houseInfo(b){
  if(!isHome(b.t))return '';
@@ -35,7 +38,7 @@ function civicPanel(type){
   const rows=house?register.homes.get(house).families:waiting?register.outside:register.inside.slice().reverse();
   const heading=house?'门牌 '+house+' 号　'+rows.length+' 户 · '+residentsOf(rows)+' 人':waiting?'城门等候 '+rows.length+' 户 · '+residentsOf(rows)+' 人':'在城 '+rows.length+' 户 · '+city.pop+' 人';
   directory={address:house,rows,amount:48,waiting};
-  html+='<div class="rosterTitle"><b>'+heading+'</b><span>空床 '+(stats.cap-city.pop)+'　每月可迁 '+stats.migration+' 人</span></div>'+
+  html+='<div class="familyHead"><div class="rosterTitle"><b>'+heading+'</b><span>空床 '+(stats.cap-city.pop)+'　每月可迁 '+stats.migration+' 人</span></div>'+button('familyNews','城中家事','light')+'</div>'+
     '<div class="roster"><div class="personList"><input id="findPerson" type="search" placeholder="查姓名、手艺或岗位" aria-label="查找居民" autocomplete="off" maxlength="25"><div id="matchesPeople"></div></div><div id="personal"></div></div>'+
     (waiting?'<p class="familyNote">一家人需同住一处。整户住得下、有通路、粮食够，才会在下月进城。候迁者不纳税，也不计入劳力。</p>':'')
  }else if(type==='letter')html+=letterPanel();
@@ -67,9 +70,9 @@ function mountCivic(){
  if(!$('#findPerson'))return;
  $('#findPerson').addEventListener('input',()=>{directory.amount=48;findPeople();$('#matchesPeople').scrollTop=0});
  if(selectedResident){
-  let idx=0;for(const h of directory.rows){if(h[0]===Math.floor(selectedResident/4))break;idx+=h[1]}
+  let idx=0;for(const h of directory.rows){if(h[0]===familyOf(selectedResident)?.[0])break;idx+=h[1]}
   if(idx>=45){
-   const selected=directory.rows.find(h=>h[0]===Math.floor(selectedResident/4));
+   const selected=directory.rows.find(h=>h[0]===familyOf(selectedResident)?.[0]);
    if(selected)directory.rows=[selected,...directory.rows.filter(h=>h!==selected)]
   }
  }
@@ -87,17 +90,18 @@ function readPerson(id){
  const reason=stats.net+city.rice<0?'城中缺粮':register.largest<h[1]?'没有能住下全家的空房':stats.migration<h[1]?'本月迁入名额不足':'可在下月安家';
  $('#personal').innerHTML='<div class="personHero">'+face(p)+'<div><h3>'+p.name+'</h3><div>'+p.age+' 岁 · '+p.origin+' · '+(p.child?p.trade:'手艺　'+p.trade)+'</div><small>'+
   (waiting?'初见于'+civicDate(h[3]):civicDate(h[4])+' 落户')+'</small></div></div>'+
-  (waiting?'':residentSchedule(p))+'<p class="story">'+p.story+'</p>'+(waiting?'':wish)+
+  kinButton(p)+(waiting?'':residentSchedule(p))+'<p class="story">'+p.story+'</p>'+(waiting?'':wish)+
   (memory?'<div class="memory">'+civicDate(memory[3])+'，'+incidents[memory[1]][2+memory[2]][4]+'。</div>':'')+
   '<div class="familyBlock"><b>'+addressOf(h)+'</b><div class="familyChips">'+
   Array.from({length:h[1]},(_,j)=>chip(personId(h,j))).join('')+'</div></div>'+
   (waiting?row('全家 '+h[1]+' 人',reason,reason.startsWith('可')?'good':'bad'):
-  row('历年所得岁钱',val('coin',num(h[5])+' 文')))+
+  row('历年所得岁钱',val('coin',num(giftTotal(h,p.id))+' 文')))+
   (waiting?actions(button('firstFamily',l.priority===h[0]?'取消优先':'优先安置此户'),button('cat0','建造住宅','light')):
   actions(button('locateHome','前往住处'),button('viewHome','查看住宅','light')))
 }
 function showPerson(id){
  const p=resident(id);if(!p)return;
+ if(!p.h){kinAction('kin-'+id);return}
  directory=null;selectedResident=id;show(p.h[2]?'census':'visitors')
 }
 function letterPanel(){

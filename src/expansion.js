@@ -57,15 +57,15 @@ const additions=[
  grand:['大明宫',3600,150,0,'完成营造司的宫城工程后可建一座。每月开销 90 文，民心提升 12 点，迁入上限增加 5 人。']
  }
 ];
-const newTypes=Object.assign({},...additions);
+const newTypes=Object.assign({},...additions,{quarry:['石料厂',170,4,1,'每月产 5 份石料，山麓额外产 5 份。紧邻山峰再产 3 份。']});
 const extraJobs={
  paddy:[0,2],fish:[0,2],range:[0,3],orchard:[0,2],veg:[0,1],bath:[2,2],
- lumber:[0,3],mine:[1,3],herb:[0,2],teaFarm:[0,2],apiary:[0,2],
+ lumber:[0,3],quarry:[1,3],mine:[1,3],herb:[0,2],teaFarm:[0,2],apiary:[0,2],
  paper:[1,2],print:[1,3],smith:[1,3],carpenter:[1,3],tonic:[1,2],dryer:[1,2],brick:[1,3],
  bookshop:[2,2],pharmacy:[2,2],teastore:[2,2],ironshop:[2,2],furnisher:[2,2],candy:[2,2],
  foodstall:[2,1],tavern:[2,3],bank:[2,3],caravan:[2,3],jeweler:[2,3],exchange:[2,3],painter:[2,2],lantern:[2,2],stage:[2,2]
 };
-const resources=['生丝','陶土','绢帛','瓷器','木材','铁矿','纸张','铁器','药草','药材','茶青','茗茶','书籍','家具','蜂蜜','砖瓦'];
+const resources=['生丝','陶土','绢帛','瓷器','木材','铁矿','纸张','铁器','药草','药材','茶青','茗茶','书籍','家具','蜂蜜','砖瓦','石料'];
 const houseTypes=['home','manor','cabin','terrace','court'];
 const isHome=t=>houseTypes.includes(t);
 const recipes={
@@ -107,6 +107,12 @@ function expandYield(b,r,n,funds){
   case 'fire':r.coin=-7;if(n.watch)r.rich+=8;break;
   case 'soup':r.use=n.veg?4:8;break;
   case 'lumber':r.raw=d===3?11:6;r.material=4;break;
+  case 'quarry':{
+   const slope=landAt(x,y)===FOOT,cliff=around.some(([i,j])=>landAt(x+i,y+j)===PEAK);
+   r.raw=5+(slope?5:0)+(cliff?3:0);r.material=STONE;
+   if(slope||cliff)r.landBoost=r.bonus=[slope?'山麓 +5 石料':'',cliff?'邻峰 +3 石料':''].filter(Boolean).join(' · ');
+   break
+  }
   case 'mine':r.raw=d===1?10:5;r.material=5;break;
   case 'herb':r.raw=d===3||n.well?8:5;r.material=8;break;
   case 'teaFarm':r.raw=d===2||s===0?10:6;r.material=10;break;
@@ -147,8 +153,9 @@ function factoryOrder(){
  const wood=city.furnitureFirst?['carpenter','paper','print']:['paper','print','carpenter'];
  return ['weaver',...clay,'smith',...wood,'tonic','dryer']
 }
-function makeSupply(active,yields,counts){
+function makeSupply(active,yields,counts,plan){
  const capacity=40+60*(counts.warehouse||0),stock=city.stock.slice(),made=resources.map(()=>0),used=made.slice();
+ if(plan){const {wood,stone}=buildNeeds(plan.t);stock[TIMBER]=Math.max(0,stock[TIMBER]-wood);stock[STONE]=Math.max(0,stock[STONE]-stone)}
  const lists={};for(const b of active)(lists[b.t]??=[]).push(yields[key(b.x,b.y)]);
  function produce(r,i,q){
   const n=Math.max(0,Math.min(capacity-stock[i],q));stock[i]+=n;made[i]+=n;

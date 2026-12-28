@@ -68,6 +68,17 @@ function landmark(t){
   oval(x,y-12,9,9,ink);oval(x,y-12,8,8,'#c04327');oval(x-2,y-13,6,7,ivory);oval(x-2,y-13,2,3,'#d58c43')
  }
  function flags(){flag(-20,3,accent,29);flag(22,4,'#e58c28',34)}
+ if(t==='quarry'){
+  yard();
+  for(let i=0;i<14;i++)rock(rng(-17,15),rng(-8,1),rng(8,20)*.1);
+  for(let i=0;i<4;i++)block(-6,1,6,6,i*5,4,...slate);
+  for(const x of [-14,3]){rect(x,-33,4,33,'#683c2d');rect(x+1,-33,2,31,'#af733c')}
+  rect(-17,-35,35,5,'#73422c');rect(-17,-35,35,2,'#de9d59');
+  line(4,-22,14,-33,'#9b5b2f',2);line(14,-31,14,-16,'#3b3024');
+  block(3,-11,5,4,6,6,...slate);flag(-12,0,accent,44);
+  for(let j=0;j<3;j++)block(2+j*4,11-j*3,4,3,1,5,...stone);
+  sign(21,6,'石',accent);return
+ }
  if(loc<12){
   switch(t){
    case 'cabin':yard();hut(-1,-3,9,6,8,'clay');tree(-15,3,.54,0);fence([0,15],[18,6],2);pile(8,5,rb);break;

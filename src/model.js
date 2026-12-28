@@ -81,7 +81,7 @@ function tickCity(dt,rate){
 let writable=true;
 function loadFile(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
 function valid(s){
- if(!s||s.v!==1||!landValid(s.land)||typeof s.cells!=='object'||!s.cells||!Array.isArray(s.logs)||!civicValid(s))return false;
+ if(!s||s.v!==1||!landValid(s.land)||!workValid(s)||typeof s.cells!=='object'||!s.cells||!Array.isArray(s.logs)||!civicValid(s))return false;
  if(s.festival!==undefined&&![0,1,2,3].includes(s.festival))return false;
  if(s.sunTime!==undefined&&(!Number.isFinite(s.sunTime)||s.sunTime<0||s.sunTime>Number.MAX_SAFE_INTEGER))return false;
  if(!['coin','rice','month','pop','quest','orders','lastOrder'].every(n=>Number.isSafeInteger(s[n])&&s[n]>=(n==='lastOrder'?-1:0))||!Number.isFinite(s.part)||!(s.part>=0&&s.part<DURATION)||s.quest>12||!extensionValid(s)||!guideValid(s))return false;
@@ -177,7 +177,7 @@ function calculate(plan=null){
   upgrades+=lv-1;cap+=r.beds;grain+=r.rice;rich+=r.rich;
   if(r.coin>0)trade+=r.coin;else upkeep-=r.coin;
  }
- const supply=makeSupply(active,yields,counts);
+ const supply=makeSupply(active,yields,counts,plan);
  const views=findWonders(active,yields,live,neighbor),extra=views.total;
  trade+=supply.exports+supply.retail+extra.coin;
  rich+=extra.rich;grain+=extra.grain;migration+=extra.migration;
@@ -229,6 +229,7 @@ function problem(t,x,y,move=null){
  if(!move&&t==='grand'&&(!builtProject(4)||stats.hasGrand))return '完成宫城营造后限建一座大明宫';
  if(!move&&city.quest<requirement(t))return '请先完成营建目标';
  if(!move&&city.coin<fee(t,x,y))return '铜钱不足';
+ if(!move&&t!=='road')return buildNeeds(t).why;
  return '';
 }
 function linked(t,x,y){

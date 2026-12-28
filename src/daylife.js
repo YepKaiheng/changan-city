@@ -55,7 +55,7 @@ function followMark(){
 function residentSchedule(p){
  const a=lifeMap.people.get(p.id);if(!a)return '';
  const s=currentStop(a),plan=itinerary(a);
- const role=a.child?a.role:a.job?a.role+' · '+label(a.job.t)+' '+doorOf(a.job)+' 号':'自营 · '+a.role;
+ const role=a.child||a.elder||a.stay?a.role:a.job?a.role+' · '+label(a.job.t)+' '+doorOf(a.job)+' 号':'自营 · '+a.role;
  const firstWork=plan.find(step=>step.kind==='work');
  const chips=plan.filter((q,i)=>i&&q.kind!=='walk'&&(q.kind!=='work'||q===firstWork)).map(q=>
   '<span class="'+(q===s?'now':'')+'"><b>'+hourStamp(q.start)+'</b>'+(q.kind==='home'?'归家':q.kind==='play'?(q.start<14?'午歇':outings[q.site.t]):q.site===a.home?a.child?'习字':'做活':label(q.site.t))+'</span>');
@@ -174,7 +174,9 @@ function gatherResidents(queue,visible,h){
   if(!watch&&spots.some(([x,y])=>(u-x)**2+(v-y)**2<gap**2))return;
   spots.push([u,v]);
   if(watch){followPoint.px=originX+u*scale;followPoint.py=originY+v*scale}
-  queue.push({x:u,y:v,d:depth,s:citizenSprite(a,pose,f),flip,person:a.id,watch,pose});n++
+  const partner=a.partner&&dwellers.get(a.partner);
+  const together=partner&&s.kind==='play'&&s.site===a.out&&partner.out===s.site&&currentStop(partner,h).kind==='play'&&currentStop(partner,h).site===s.site;
+  queue.push({x:u,y:v,d:depth,s:citizenSprite(a,pose,f),flip,person:a.id,watch,pose,together});n++
  }
  if(following&&dwellers.has(following))queuePerson(dwellers.get(following));
  for(const a of ids){

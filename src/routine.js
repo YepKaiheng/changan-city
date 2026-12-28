@@ -5,7 +5,7 @@ const dayParts=h=>h<5?'夜深':h<7.5?'晨曦':h<11?'清晨':h<14?'正午':h<17?'
 const workingRoles={
  field:'农民',mill:'磨坊工',mulberry:'蚕农',pit:'采土工',weaver:'织工',kiln:'陶工',market:'商贾',tea:'茶师',
  inn:'店伙计',opera:'乐师',bazaar:'商贾',wharf:'船工',post:'驿卒',paddy:'农民',fish:'渔夫',range:'牧人',
- orchard:'果农',veg:'菜农',bath:'浴堂伙计',lumber:'伐木工',mine:'矿工',herb:'药农',teaFarm:'采茶人',
+ orchard:'果农',veg:'菜农',bath:'浴堂伙计',lumber:'伐木工',quarry:'石匠',mine:'矿工',herb:'药农',teaFarm:'采茶人',
  apiary:'蜂农',paper:'纸匠',print:'刻印匠',smith:'铁匠',carpenter:'木匠',tonic:'药师',dryer:'焙茶师',
  brick:'窑工',bookshop:'书商',pharmacy:'药铺伙计',teastore:'茶商',ironshop:'铁器商',furnisher:'家具商',
  candy:'蜜饯师傅',foodstall:'馄饨师傅',tavern:'厨子',bank:'账房',caravan:'商队伙计',jeweler:'金匠',
@@ -14,7 +14,7 @@ const workingRoles={
 const matchesCraft=[
  ['carpenter','furnisher','lumber'],['weaver','mulberry'],['tea','teastore','teaFarm','dryer'],['kiln','brick','pit'],
  ['wharf','fish','painter'],['herb','tonic','pharmacy'],['print','painter','lantern'],['print','bookshop','bank','post'],
- ['mill','foodstall','candy'],['orchard','apiary','veg'],['smith','mine','ironshop'],['stage','opera'],
+ ['mill','foodstall','candy'],['orchard','apiary','veg'],['smith','mine','ironshop','quarry'],['stage','opera'],
  ['paper','print'],['field','paddy','mill'],['weaver','market'],['lantern','jeweler'],['caravan','bazaar','exchange','market'],
  ['orchard','veg','teaFarm','mulberry'],['foodstall','tavern','inn'],['bank','exchange','post']
 ];
@@ -43,7 +43,8 @@ function arrangeJobs(){
  for(const h of register.inside)for(let j=0;j<h[1];j++){
   const id=personId(h,j),roll=mix32(id+city.life.seed+3581);
   const a={id,home:register.homes.get(h[2]).b,roll,skill:roll%vocations.length,child:ageOf(h,j)<16,color:(roll>>>9)%7};
-  people.set(id,a);if(!a.child)pool.add(a)
+  a.age=ageOf(h,j);a.elder=a.age>=65;a.sick=bioOf(id).ill!==undefined;a.stay=a.sick||a.age<5;
+  people.set(id,a);if(isAvailable(id,a.age))pool.add(a)
  }
  function employ(a,post){
   if(!post||!pool.has(a)||post.crew.length>=post.size)return;
@@ -70,7 +71,8 @@ function arrangeJobs(){
  for(const a of people.values()){
   if(a.job){a.work=a.job;continue}
   a.slot=a.roll%3;
-  if(a.child){
+  if(a.stay||a.elder){a.work=a.home;a.role=a.sick?'在家养病':a.elder?'颐养天年':'幼童'}
+  else if(a.child){
    a.work=[nearestSite('school',a.home),nearestSite('academy',a.home)].filter(Boolean).sort((a1,a2)=>journeyScore(a.home,a1)-journeyScore(a.home,a2))[0]||a.home;
    a.role=a.work===a.home?'在家读书':'学童'
   }else{
@@ -116,7 +118,7 @@ function syncRoutines(){
  arrangeJobs();planResidents(day);
  for(const a of map.people.values()){
   const prev=old?.city===city&&old.day===day&&old.people.get(a.id);
-  if(prev&&prev.child===a.child&&prev.job===a.job&&prev.work===a.work&&prev.home===a.home&&prev.out===a.out&&prev.lunch===a.lunch&&old.stats.roads.length===stats.roads.length&&
+  if(prev&&prev.age===a.age&&prev.sick===a.sick&&prev.child===a.child&&prev.job===a.job&&prev.work===a.work&&prev.home===a.home&&prev.out===a.out&&prev.lunch===a.lunch&&old.stats.roads.length===stats.roads.length&&
     prev.plan&&prev.plan.every(s=>!s.route||s.route.every(b=>at(b.x,b.y)===b)))a.plan=prev.plan
  }
  const all=Array.from(map.people.values());
@@ -152,6 +154,7 @@ function roadJourney(a,b){
 }
 function itinerary(a){
  if(a.plan)return a.plan;
+ if(a.stay)return a.plan=[{start:4,end:28,site:a.home,kind:'home',text:a.sick?'在家养病':'在家由亲人照看'}];
  const {home,work,child,job,out,roll}=a;
  const plan=[];
  const noise=n=>(mix32(roll+n)%100)/100;
@@ -186,6 +189,7 @@ function itinerary(a){
   walk(home,'回家做活',2.8)
  }
  stay(Math.max(time+.5,(child?13.2:early?13.7:14.6)+noise(3)*2.1),'work',where===home&&!child?'在家做活':workText);
+ if(a.elder)for(const step of plan)if(step.kind==='work'){step.kind='home';step.text='在家歇息'}
  if(out){
   walk(out,'去'+label(out.t)+outings[out.t],2.2);
   const until=Math.max(time+.65,(child?17.8:18.6)+noise(4)*(child?1.2:1.7));

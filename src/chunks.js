@@ -150,9 +150,10 @@ function makeChunk(cx,cy){
     continue
    }
    let toss=rand(),border=Math.min(i,j)<LOW+2||Math.max(i,j)>HIGH-2;
-   let grove=outside?.94:ground===WOOD?.91:ground===FOOT?.2:border?.77:.22;
-   if([[2,2],[-1,2],[-2,-1],[0,-2],[2,-1]].some(([u,v])=>i===u&&j===v))grove=.01;
-   if([[-2,-2],[3,-2],[-2,3],[2,-4],[-5,1],[-1,-5],[4,0],[4,-4],[-5,0]].some(([u,v])=>i===u&&j===v))grove=1;
+   if(city.felled[key(i,j)]>city.month){
+    oval(x,y+3,7,3,'#60391f');rect(x-5,y-3,10,6,'#834826');oval(x,y-3,6,3,'#db9e54');oval(x,y-3,3,1,'#ffdea2');continue
+   }
+   const grove=groveDensity(i,j,outside,ground,border);
    let count=toss<grove?outside?1:border?2:1:0;
    for(let k=0;k<count;k++){
     let id=pick(i<-21?[3,5,0,3]:j<-21?[4,4,2]:i>21?[1,1,0,1]:[0,2,2,4,0,0,2,1,1,1,3]);

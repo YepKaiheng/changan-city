@@ -2,7 +2,7 @@ let gesture=null,pointers=new Map(),pinch=0;
 function selectAt(px,py){
  visibleWorld();
  let [u,v]=worldPos(px,py),square=grid(u,v);
- if(prefs.grid||mode&&mode!=='remove')return square;
+ if(harvestMode||prefs.grid||mode&&mode!=='remove')return square;
  const [cx,cy]=tile(...square),target=at(...square);
  // Keep the footprint of a building selectable even behind a taller neighbour.
  if(target&&target.t!=='road'&&Math.abs(cx-u)+2*Math.abs(cy-v)<23)return square;
@@ -15,12 +15,13 @@ function selectAt(px,py){
  return square
 }
 function place(x,y){
+ if(harvestMode){gatherAt(harvestMode,x,y);return}
  if(!mode){
   focus=at(x,y);
   if(focus)show('building');
   else if(!inTown(x,y))toast('请在城墙内营建');
   else if(river(x,y))openRoad();
-  else if(landAt(x,y)===PEAK)toast(landInfo[PEAK]);
+  else if(landAt(x,y)===PEAK){workPlot=[x,y];show('workPlot')}
   else openPicker(-1,[x,y]);
   return
  }
@@ -32,6 +33,7 @@ function place(x,y){
  }
  if(mode==='remove'){focus=at(x,y);show('demolish');return}
  const paid=relocate?0:fee(mode,x,y);
+ if(!relocate&&!spendMaterials(mode))return;
  if(relocate)delete city.cells[key(relocate.x,relocate.y)];
  const b=mode==='road'?newRoad(x,y):seedCell(mode,x,y,relocate?.lv||1);
  if(relocate)moveHousehold(relocate,b);
@@ -90,6 +92,10 @@ canvas.addEventListener('pointermove',e=>{
  }
  hover=selectAt(x,y);
  if(e.pointerType==='touch')return;
+ if(harvestMode){
+  const why=harvestProblem(harvestMode,...hover);
+  tip(why||harvestHint(harvestMode),x,y);return
+ }
  const p=personAt(x,y);
  if(p){
   hover=null;canvas.style.cursor='pointer';const a=lifeMap.people.get(p.id);tip('<b>'+p.name+' · '+a.role+'</b>'+currentStop(a).text+'　点击拜访',x,y);return
@@ -125,7 +131,7 @@ canvas.addEventListener('pointerup',e=>{
  if(!g||menu)return;
  if(!g.moved){
   if(g.button===2)choose(null);
-  else if(g.button===0&&g.person&&!mode)showPerson(g.person);
+  else if(g.button===0&&g.person&&!mode&&!harvestMode)showPerson(g.person);
   else if(g.button===0)place(...selectAt(e.clientX,e.clientY))
  }else if(g.road){
   gesture=g;pave(selectAt(e.clientX,e.clientY));gesture=null

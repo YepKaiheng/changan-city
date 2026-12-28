@@ -77,7 +77,7 @@ function councilAction(a){
 function inventory(){
  const s=stats,z=s.supply;
  const goods=products.map((k,i)=>'<tr><td>'+k+'</td><td>'+city.stock[i]+'</td><td>'+signed(z.made[i])+'</td><td>'+signed(-z.used[i])+'</td><td>'+z.stock[i]+'</td></tr>').join('');
- return '<h3>人手 '+(s.labor-s.free)+' / '+s.labor+'　空闲 '+s.free+' 人</h3>'+
+ return actions(button('depot','建材库 · 伐木、开山与贸易','light'))+'<h3>人手 '+(s.labor-s.free)+' / '+s.labor+'　空闲 '+s.free+' 人</h3>'+
  '<p>每百人中有 '+(builtProject(2)?70:65)+' 名劳力。选择优先招工的行业。按钮显示在岗人数和需求人数。</p>'+
  actions(...sectors.map((a,i)=>button('priority'+i,a+' '+s.staff[i]+'/'+s.demand[i],i===city.priority?'selected':'light')))+
  (s.idle.size?'<p class="bad">'+s.idle.size+' 处缺工。可调整招工顺序，或让其他店铺停工。</p>':'')+

@@ -1,13 +1,17 @@
 function thinkAloud(a){
+ if(a.sick)return '身子不大舒服，今天在家好生歇息。';
+ if(a.age<5)return '想和家人待在一起。';
+ if(a.elder&&!a.out)return '如今不用赶着上工，正好在家歇歇。';
  const m=a.mind,other=m.friend&&resident(m.friend);
  const who=other?other.name:'老朋友',where=a.out&&label(a.out.t);
+ if(a.partner&&a.out&&lifeMap.people.get(a.partner)?.out===a.out)return '和'+resident(a.partner).name+'约好去'+where+'，今天要早点出门。';
  const why=[
   '手头的事忙完啦。','走了一天，今晚想早点回家歇脚。','留些零钱明日用，今天就不出门了。','没找到顺路又有空位的地方，回家陪陪家人。',
   who+'也约了去'+where+'，正好一起坐坐。','听说灯会热闹，去'+where+'瞧瞧！',
   '有些疲惫，想在'+where+'歇一歇。','好久没和街坊说话了，去'+where+'找人聊聊。',seasonName()+'日正适合去'+where+'。',
   '我最喜欢去'+where+'了，今天也留个空。','城里还有不花钱的去处，就去'+where+'吧。',where+'离得近，又有空位，去走走。'
  ];
- return why[a.reason]||why[0]
+ return why[a.reason]||(where?'决定去'+where+'转转。':why[0])
 }
 function thoughtPanel(a){
  const m=a.mind,yesterday=pleasures[m.last],pal=m.friend&&lifeMap.people.get(m.friend);

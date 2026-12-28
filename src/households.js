@@ -1,10 +1,11 @@
 // 一户只对应一个地址。按户保存编号、人数、门牌、初见月、落户月、每人历年所得岁钱和个人心愿标记。
 const doorAt=(x,y)=>1+(x-LOW)+(y-LOW)*(HIGH-LOW+1);
 const doorOf=b=>doorAt(b.x,b.y);
-const personId=(h,i=0)=>4*h[0]+i;
+const personId=(h,i=0)=>h[7]?.[i]??4*h[0]+i;
 const residentsOf=rows=>rows.reduce((sum,h)=>sum+h[1],0);
 let register;
 function ageOf(h,i){
+ const bio=city.life.book?.[personId(h,i)];if(bio)return yearsOld(bio);
  const seed=city.life.seed;
  const years=Math.floor((city.month-h[3])/12);
  if(i>=2)return 5+mix32(h[0]-1+seed)%6+(i===2?3:0)+years;
@@ -15,8 +16,7 @@ function workforce(){
  if(!city.life)return ceiling;
  let adults=0;
  for(const h of city.life.families)if(h[2]){
-  adults+=Math.min(h[1],2);
-  for(let j=2;j<h[1];j++)if(ageOf(h,j)>=16)adults++;
+  for(let j=0;j<h[1];j++)if(isAvailable(personId(h,j),ageOf(h,j)))adults++;
   if(adults>=ceiling)return ceiling
  }
  return adults
@@ -38,20 +38,23 @@ function civicValid(s){
    ![0,2,5].includes(l.gift)||!Number.isInteger(l.goodwill)||Math.abs(l.goodwill)>30||
    !Number.isInteger(l.previous)||l.previous< -1||l.previous>=incidents.length||
    !Array.isArray(l.families)||!Array.isArray(l.memories)||l.memories.length>80)return false;
- let n=0;const ids=new Map();
+ let n=0;const ids=new Map(),living=new Set();
  for(const h of l.families){
-  if(!Array.isArray(h)||![6,7].includes(h.length)||!h.every(nat)||(h[6]||0)>=2**h[1]||!h[0]||h[0]>=l.next||ids.has(h[0])||
+  if(!Array.isArray(h)||![6,7,8].includes(h.length)||!h.slice(0,7).every(nat)||(h[6]||0)>=2**h[1]||!h[0]||h[0]>=l.next||ids.has(h[0])||
      h[1]<1||h[1]>4||h[2]>14641||h[3]>s.month||h[4]>s.month)return false;
+  if(h.length===8&&(!Array.isArray(h[7])||h[7].length!==h[1]))return false;
+  for(const id of members(h)){if(!nat(id)||id<4||id>=l.next*4||living.has(id))return false;living.add(id)}
   ids.set(h[0],h[1]);if(h[2])n+=h[1]
  }
- const known=id=>nat(id)&&id%4<ids.get(Math.floor(id/4));
+ if(!kinValid(s,living))return false;
+ const known=id=>nat(id)&&(living.has(id)||l.book?.[id]?.died!==undefined);
  if(l.minds!==undefined){
   if(!Array.isArray(l.minds)||l.minds.length>l.families.length*4)return false;
   const seen=new Set();
   for(const a of l.minds){
-   if(!Array.isArray(a)||a.length!==15||!a.every(nat)||!known(a[0])||seen.has(a[0])||
+   if(!Array.isArray(a)||a.length!==15||!a.every(nat)||!living.has(a[0])||seen.has(a[0])||
     [1,2,3,4,7].some(i=>a[i]>100)||a[5]>=pleasures.length||a[6]&&!known(a[6])||
-    [9,10,13,14].some(i=>a[i]>14641)||!a[11]||a[11]>=pleasures.length||a[12]>11)return false;
+    [9,10,13,14].some(i=>a[i]>14641)||!a[11]||a[11]>=pleasures.length||a[12]>12)return false;
    seen.add(a[0])
   }
  }
@@ -60,11 +63,11 @@ function civicValid(s){
   if(!y||![y.visits,y.pairs,y.traded,y.income,y.mood].every(nat)||y.mood>100||y.income!==Math.floor(y.traded/5))return false
  }
  if(l.posts!==undefined&&(!Array.isArray(l.posts)||l.posts.length>s.pop||
-    !l.posts.every(a=>Array.isArray(a)&&a.length===2&&known(a[0])&&nat(a[1])&&a[1]>0&&a[1]<=14641)))return false;
+    !l.posts.every(a=>Array.isArray(a)&&a.length===2&&living.has(a[0])&&nat(a[1])&&a[1]>0&&a[1]<=14641)))return false;
  if(n!==s.pop||!l.memories.every(m=>Array.isArray(m)&&m.length===4&&m.every(nat)&&known(m[0])&&m[1]<incidents.length&&m[2]<2))return false;
  const a=l.audit,e=l.event,r=l.last;
  return !!a&&nat(a.kind)&&a.kind<decrees.length&&[a.due,a.target,a.reward,a.fine].every(nat)&&a.due>=s.month&&
-  (e===null||nat(e.kind)&&e.kind<incidents.length&&known(e.id)&&nat(e.end)&&e.end>=s.month)&&
+  (e===null||nat(e.kind)&&e.kind<incidents.length&&living.has(e.id)&&nat(e.end)&&e.end>=s.month)&&
   (r===null||!!r&&[r.year,r.tax,r.gifts,r.per,r.pop,r.kind,r.amount,r.actual,r.target].every(nat)&&r.kind<decrees.length&&typeof r.passed==='boolean'&&typeof r.read==='boolean')
 }
 function makeFamily(size,address=0){
@@ -81,15 +84,17 @@ function surveyHomes(){
  return homes
 }
 function collectFamilies(homes){
- const r=register={homes,inside:[],outside:[],index:new Map(),heads:[],largest:0};
+ ensureKin();
+ const r=register={homes,byPerson:new Map(),inside:[],outside:[],index:new Map(),heads:[],largest:0};
  for(const h of city.life.families){
   r.index.set(h[0],h);
+  for(const id of members(h))r.byPerson.set(id,h);
   if(h[2])r.inside.push(h);
   else r.outside.push(h)
  }
  for(const h of r.inside)r.heads.push(personId(h));
  const e=city.life.event;
- if(e&&!r.index.get(Math.floor(e.id/4))?.[2]){
+ if(e&&!r.byPerson.get(e.id)?.[2]){
   city.life.event=null;city.life.nextEvent=city.month+1
  }
  for(const u of homes.values())r.largest=Math.max(r.largest,u.free);
@@ -130,10 +135,11 @@ function ensureVisitors(){
  while(waiting<target){
   const size=lot(3)+1;
   const h=makeFamily(size);
+  enroll(h);for(const id of members(h))register.byPerson.set(id,h);
   register.outside.push(h);register.index.set(h[0],h);waiting+=size
  }
  if(!register.outside.some(h=>h[1]===1)){
-  const h=makeFamily(1);register.outside.push(h);register.index.set(h[0],h)
+  const h=makeFamily(1);enroll(h);register.byPerson.set(personId(h),h);register.outside.push(h);register.index.set(h[0],h)
  }
 }
 function initHouseholds(){
@@ -185,7 +191,7 @@ function migrationMonth(hungry){
  for(const h of register.outside){
   if(!allowance)break;
   const n=h[1];if(n>allowance)continue;
-  while(cursor[n]<homes.length&&homes[cursor[n]].free<n)cursor[n]++;
+  while(cursor[n]<homes.length&&roomLeft(homes[cursor[n]])<n)cursor[n]++;
   const u=homes[cursor[n]];if(!u)continue;
   seatFamily(h,u);h[4]=city.month+1;
   if(city.life.priority===h[0])city.life.priority=0;

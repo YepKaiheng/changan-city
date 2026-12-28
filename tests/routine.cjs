@@ -1,6 +1,6 @@
 // node tests/routine.cjs — 使用独立内存城池，不会访问浏览器存档。
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const scripts=['expansion','scenes','chapters','workshops','households','court','terrain','minds','model','people','routine','lights'];
+const scripts=['expansion','scenes','chapters','workshops','households','kin','court','terrain','minds','materials','model','people','routine','lights'];
 const code=scripts.map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n');
 vm.runInNewContext(code+'\n('+tests.toString()+')()',{assert:require('node:assert/strict'),console,toast(){},refresh(){},structuredClone});
 function tests(){

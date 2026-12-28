@@ -1,18 +1,18 @@
 // node tests/scenes.cjs — 使用独立内存城池，不会访问浏览器存档。
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const scripts=['expansion','scenes','chapters','workshops','households','court','terrain','minds','model','people'];
+const scripts=['expansion','scenes','chapters','workshops','households','kin','court','terrain','minds','materials','model','people'];
 const code=scripts.map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n');
 vm.runInNewContext(code+'\n('+tests.toString()+')()',{assert:require('node:assert/strict'),console,toast(){},refresh(){},structuredClone});
 function tests(){
- const base=structuredClone(city);
+ const base=structuredClone(city);delete base.land;
  const put=(t,x,y,skin=0)=>city.cells[key(x,y)]={...seedCell(t,x,y),skin};
  const old=structuredClone(base);
  delete old.paving;delete old.found;delete old.unreadViews;
  assert(valid(old));modernize(old);assert.equal(old.paving,0);assert.equal(old.found.length,0);
- assert.equal(categories.length,5);assert(categories.every(([,items])=>items.length===18));
- assert.equal(new Set(categories.flatMap(([,items])=>items)).size,90);
+ assert.equal(categories.length,5);assert(categories.every(([,items],i)=>items.length===(i===1?19:18)));
+ assert.equal(new Set(categories.flatMap(([,items])=>items)).size,91);
  const all=categories.flatMap(([,items])=>items);
- assert.equal(opening.size,90);assert(all.every(t=>opening.has(t)));
+ assert.equal(opening.size,91);assert(all.every(t=>opening.has(t)));
  assert.equal(all.filter(t=>requirement(t)===0).length,6);
  assert.equal(all.filter(t=>requirement(t)<=1).length,14);
  for(const [n,need] of [[0,'home field market tea well garden'],[1,'mill'],[3,'school'],[4,'tower opera'],
@@ -35,7 +35,7 @@ function tests(){
  for(const found of [[0,0],[24],[-1],['3'],42])assert(!valid({...base,found}));
  assert(!valid({...base,paving:36}));assert(!valid({...base,paving:1.5}));
  assert(valid({...base,found:wonders.map((_,i)=>i)}));
- console.log('通过：旧城兼容、90 种选项、36 种路面、无效外观和图鉴记录校验');
+ console.log('通过：旧城兼容、91 种选项、36 种路面、无效外观和图鉴记录校验');
  for(const [i,[name,a,l,r,,field,bonus]] of wonders.entries()){
   city=structuredClone(base);
   city.quest=12;

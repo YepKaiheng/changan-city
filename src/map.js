@@ -113,6 +113,9 @@ function draw(now){
  let xmin=-originX/scale-100,xmax=xmin+width/scale+200,ymin=-originY/scale-65,ymax=ymin+height/scale+210;
  const visible=(u,v)=>u>xmin&&u<xmax&&v>ymin&&v<ymax;
  let hs=hover&&inTown(...hover),bad=hs&&mode?aimProblem(mode,...hover,relocate):'';
+ if(harvestMode)for(const [x,y,px,py] of visibleGrid){
+  if(visible(px,py)&&harvestable(harvestMode,x,y))highlight(x,y,'#ffe27344','#fffba0',2)
+ }
  if(prefs.grid||mode){
   for(let [x,y,px,py] of visibleGrid)if(visible(px,py)){
    let good=mode==='road'&&painting?kind(x,y)==='road':mode&&!scenic(mode)&&mode!=='remove'&&!at(x,y)&&linked(mode,x,y)&&!problem(mode,x,y,relocate);
@@ -155,10 +158,16 @@ function draw(now){
    view.beginPath();view.ellipse(originX+o.x*scale,originY+o.y*scale,6*scale,2.6*scale,0,0,Math.PI*2);view.fillStyle='#50302459';view.fill()
   }
   if(o.tag==='wall'&&o.d>0&&(mode||hs&&Math.abs(tile(...hover)[0]-o.x)<55&&Math.abs(tile(...hover)[1]-o.y)<80))view.globalAlpha=.3;
+  if(harvestMode&&(o.tag==='mountain'||o.tag==='tree'))view.globalAlpha=.6;
   if(mode&&o.tag&&o.tag!=='wall')view.globalAlpha=hover&&Math.abs(o.x-tile(...hover)[0])<35&&Math.abs(o.y-tile(...hover)[1])<35?.12:.35;
   if(relocate===o.b&&relocate)view.globalAlpha=.35;
   if(hovering&&!mode)view.filter='brightness(1.15)';
   paint(o.s,o.x,o.y,o.flip);
+  if(o.together){
+   const u=round(originX+o.x*scale),v=round(originY+(o.y-32)*scale+sin(elapsed*3)*2),pixel=Math.max(1,round(scale));
+   view.fillStyle='#ff5374';
+   for(const [l,r,j] of [[-2,2,0],[1,2,0],[-3,7,1],[-3,7,2],[-2,5,3],[-1,3,4],[0,1,5]])view.fillRect(u+l*pixel,v+j*pixel,r*pixel,pixel)
+  }
   view.globalAlpha=1;if(hovering&&!mode)view.filter='none'
  }
  if(!mode&&hs&&!at(...hover))highlight(...hover,'#ffffbb2b','#fffee1ae',1.8);

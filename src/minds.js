@@ -45,12 +45,12 @@ function walkLength(a,b){
  return Infinity
 }
 function startMind(a,previous){
- const h=register.index.get(Math.floor(a.id/4));
+ const h=familyOf(a.id);
  const n=mix32(a.roll+707);
- a.nature=n%natures.length;a.gift=h[5];a.wish=!!(h[6]&1<<(a.id%4));
- const record=previous||[a.id,44+(n>>>8)%48,20+(n>>>16)%68,3+(n>>>22)%10,57+n%23,0,0,0,h[5]];
+ a.nature=n%natures.length;a.gift=giftTotal(h,a.id);a.wish=!!(h[6]&1<<slotOf(h,a.id));
+ const record=previous||[a.id,44+(n>>>8)%48,20+(n>>>16)%68,3+(n>>>22)%10,57+n%23,0,0,0,a.gift];
  const [,energy,social,purse,mood,last,friend,spent,gifts]=record;
- a.mind={energy,social,purse:Math.min(99,purse+Math.max(0,h[5]-gifts)),mood,last,friend,spent};
+ a.mind={energy,social,purse:Math.min(99,purse+Math.max(0,a.gift-gifts)),mood,last,friend,spent};
  a.commute=Math.min(36,walkLength(a.home,a.work));
  a.likes=natures[a.nature].slice(1);
  if(a.child)a.likes.unshift('swing','crane','library');
@@ -74,7 +74,7 @@ function decideEvening(a,day){
  const spare=a.nature===6?2:0;
  const from=!a.job&&!a.child?a.home:a.work;
  const tired=energy<42||a.commute>16,lonely=social>=64;
- const company=lifeMap.people.get(friend);
+ const partner=lifeMap.people.get(a.partner),company=lifeMap.people.get(friend);
  let best=null,score=tired?23:money<=1?14:7,reason=tired?1:money<=1?2:3;
  let wanted=-Infinity;
  for(const t of diversions){
@@ -94,11 +94,11 @@ function decideEvening(a,day){
    if(crowd>=capacity)continue;
    const walk=walkLength(from,b),back=walkLength(a.home,b);
    if(walk>23||back>25)continue;
-   const meet=company?.out===b;
-   const rating=taste+(meet?18:0)+(lonely&&crowd?5:0)-(a.nature===1?10:5)*crowd/capacity-
+   const date=partner?.out===b,meet=company?.out===b;
+   const rating=taste+(date?36:meet?18:0)+(lonely&&crowd?5:0)-(a.nature===1?10:5)*crowd/capacity-
     (walk+back)*(tired?.94:a.nature===5?.35:.56)-priceOf(b)*(money<6?2.4:.75);
    if(rating>score){
-    best=b;score=rating;reason=meet?4:festive?5:calm&&tired?6:bustle&&lonely?7:timely?8:likes>=0?9:money<=2?10:11
+    best=b;score=rating;reason=date?12:meet?4:festive?5:calm&&tired?6:bustle&&lonely?7:timely?8:likes>=0?9:money<=2?10:11
    }
   }
  }
@@ -111,11 +111,15 @@ function planResidents(day){
  const addresses=new Map([...map.doors.keys()].map(b=>[doorOf(b),b]));
  const rows=city.life.minds=[],h=townHour()<4?townHour()+24:townHour();
  const people=[...map.people.values()];
- for(const a of people)startMind(a,saved.get(a.id));
+ for(const a of people){startMind(a,saved.get(a.id));a.partner=bioOf(a.id).mate}
+ for(const [a,b,,since] of city.life.ties)if(since&&map.people.has(a)&&map.people.has(b)){
+  map.people.get(a).partner=b;map.people.get(b).partner=a
+ }
  // 每天轮换先选座的人。到午间和下工后，已经开始的安排不能被新来客挤掉。
  people.sort((a,b)=>mix32(a.roll+day*917)-mix32(b.roll+day*917)||a.id-b.id);
  function reserve(ledger,b){if(b)ledger.set(b,(ledger.get(b)||0)+1)}
  for(const a of people){
+  if(a.stay||a.elder)continue;
   const r=saved.get(a.id);
   if(!r||r[13]!==doorOf(a.home)||r[14]!==doorOf(a.work))continue;
   const lunch=addresses.get(r[9]),out=addresses.get(r[10]);
@@ -127,6 +131,7 @@ function planResidents(day){
   }
  }
  for(const a of people){
+  if(a.stay){a.lunch=a.out=null;a.reason=1}
   if(a.lunch===undefined){a.lunch=selectMeal(a,day);reserve(map.meals,a.lunch)}
   if(a.out===undefined){a.out=decideEvening(a,day);reserve(map.bookings,a.out)}
   const m=a.mind;
@@ -152,7 +157,7 @@ function settleDay(){
   const energy=clamp(m.energy+relax+delta+6-Math.ceil(a.commute*.9)-(a.job?5:0),10,100);
   const companion=met.get(a.id);
   const social=clamp(m.social+19-(companion?34:b&&livelyPlaces.has(t)?21:0),0,100);
-  const wages=a.child?2:a.job?6-city.policy:4-city.policy;
+  const wages=a.stay?0:a.elder?3:a.child?2:a.job?6-city.policy:4-city.policy;
   const paid=priceOf(b)+priceOf(a.lunch);
   const purse=clamp(m.purse+wages-paid,0,99);
   const mood=clamp(Math.round(.48*m.mood+29+(energy-50)*.18+(companion?6:0)+(a.likes.includes(t)?8:0)+

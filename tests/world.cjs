@@ -1,6 +1,6 @@
 // node tests/world.cjs — 仅在内存构建城池，不读取本地游戏进度。
 const fs=require('node:fs'),path=require('node:path');
-const sources=['expansion','scenes','chapters','workshops','households','court','terrain','minds','model','people','routine','council'];
+const sources=['expansion','scenes','chapters','workshops','households','kin','court','terrain','minds','materials','model','people','routine','council'];
 const src=sources.map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n');
 Function('assert','toast','refresh',src+'\n('+test.toString()+')()')(require('node:assert/strict'),()=>{},()=>{});
 function test(){
@@ -76,7 +76,8 @@ function test(){
   for(const [b,count] of [...daily.bookings,...daily.meals])assert(count<=roomFor(b));
   for(const a of daily.people.values()){
    const m=a.mind;skills.add(a.nature);
-   assert(a.reason>0&&a.reason<=11&&a.need);
+   assert(a.reason>0&&a.reason<=12&&a.need);
+   if(a.reason===12)assert(a.partner&&a.out&&daily.people.get(a.partner)?.out===a.out);
    assert(priceOf(a.lunch)+priceOf(a.out)<=m.purse);
    assert(!a.child||!['bath','tavern'].includes(a.out?.t));
    assert(!a.out||daily.doors.has(a.out));

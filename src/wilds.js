@@ -102,7 +102,7 @@ function bankEdge(i,j,x,y){
 function stampLand(ox,oy,a,b){
  const map=landMap(city.land),banks=[];
  for(let j=b-2;j<=b+18;j++)for(let i=a-2;i<=a+18;i++){
-  const v=map.read(i,j);if(!v)continue;
+  const v=landAt(i,j);if(!v)continue;
   const [x,y]=tile(i,j);
   if(x<ox-44||x>=ox+W+44||y<oy-38||y>=oy+H+38)continue;
   rand=random(map.seed+landIndex(i,j)*1831);

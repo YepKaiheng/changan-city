@@ -16,7 +16,7 @@ const landName=l=>l?landStyles[landStyle(l)]?.[0]||'自定山河':'旧城三渠'
 const mapsByLand=new WeakMap(),recentLands=new Map();
 const PLAIN=0,FLOW=1,LAKE=2,PEAK=3,WOOD=4,FOOT=5;
 const landWords=['平地','河流','湖泊','山峰','林地','山麓'];
-const landInfo=['可在路边营建','水上可架桥，沿岸可建水磨和码头','湖岸渔场多收 8 石，画舫增收 16 文','山峰不能营建，请从山麓绕行','伐木场多产 4 份木材，蜂场多产 2 份蜂蜜','铁矿场多产 4 份铁矿，药圃多产 3 份药草'];
+const landInfo=['可在路边营建','水上可架桥，沿岸可建水磨和码头','湖岸渔场多收 8 石，画舫增收 16 文','点击山峰可开山取石，清理后变为山麓','伐木场多产 4 份木材，蜂场多产 2 份蜂蜜','铁矿场多产 4 份铁矿，药圃多产 3 份药草'];
 const landIndex=(x,y)=>(y+63)*129+x+63;
 function makeLand(l){
  const codes=new Uint8Array(129*129),heights=new Uint8Array(codes.length);
@@ -104,12 +104,12 @@ function landMap(l){
  return mapsByLand.get(l)
 }
 function landAt(x,y,l=city.land){
- return l?landMap(l).read(x,y):canals.some(c=>x===c||x===c+1)?FLOW:PLAIN
+ return l?(l.dug?.[key(x,y)]===1?FOOT:landMap(l).read(x,y)):canals.some(c=>x===c||x===c+1)?FLOW:PLAIN
 }
 function river(x,y,l=city.land){const v=landAt(x,y,l);return v===FLOW||v===LAKE}
 function riverbank(x,y,l=city.land){return !river(x,y,l)&&around.some(([a,b])=>river(x+a,y+b,l))}
 function fitsLand(b,l){
- const v=l?landMap(l).read(b.x,b.y):canals.some(c=>c===b.x||c+1===b.x)?FLOW:PLAIN;
+ const v=l?landAt(b.x,b.y,l):canals.some(c=>c===b.x||c+1===b.x)?FLOW:PLAIN;
  if(v===PEAK||((v===FLOW||v===LAKE)&&b.t!=='road'))return false;
  return !shore(b.t)||(l?riverbank(b.x,b.y,l):canals.some(c=>b.x===c-1||b.x===c+2))
 }

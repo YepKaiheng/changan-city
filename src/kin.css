@@ -1,0 +1,34 @@
+#civic .familyWire{grid-column:1/-1;background:#553738;color:#ffde9a;border-top:2px solid #af6946}
+@media(max-height:710px),(max-width:900px){#civic .familyWire{display:none}}
+#modal.kinOpen{width:min(800px,97vw)}
+#modal.kinOpen #body{padding:12px 16px}
+.kinside,.kinSummary,.kinCouple,.kinEvent{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kinside{margin:8px 0;color:#7a4225;font-size:15px}
+#body .kinside .action,#body .familyHead .action{margin:0;flex:none;min-height:31px;padding:3px 9px;font-size:14px}
+.familyHead{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.kinSummary{justify-content:space-between;background:#26495a;color:#ffdd85;padding:10px 12px;border:2px solid #35263a}
+#body .kinSummary small{color:#acf1d7;font-size:15px}
+.kinLayout{display:grid;grid-template-columns:1.55fr 1fr;gap:12px;margin:12px 0}
+.kinRing{position:relative;min-width:0;aspect-ratio:1.16;background:#f6dfa5;border:3px solid #a36939;box-shadow:inset 0 0 0 4px #ffeeba;overflow:hidden}
+.kinRing:before{content:'';position:absolute;inset:12%;border:2px dashed #b97d4566;border-radius:50%}
+.kinRing svg{position:absolute;width:100%;height:100%;inset:0}
+.kinNode{position:absolute;transform:translate(-50%,-50%);display:flex;gap:0;align-items:center;flex-direction:column;padding:0;border:none;background:transparent;color:#542817;line-height:1.23;font-size:14px;min-width:60px}
+.kinNode .portrait,.kinListRow .portrait{width:37px;height:37px;image-rendering:pixelated;border:2px solid #88512b;background:#ffedbb}
+.kinNode span{background:#ffebb8;padding:0 3px}
+#body .kinNode small{color:#ffebc1;background:#83502c;font-size:13px;padding:1px 5px}
+#body .kinNode.love small{background:#a73531}
+#body .kinNode.pal small{background:#226558}
+.kinNode.self{left:50%;top:50%;font-size:17px}
+.kinNode.self .portrait{width:65px;height:65px;box-shadow:0 0 0 3px #ffd65a,0 0 0 5px #723c26;margin-bottom:5px}
+.kinList{max-height:min(365px,58vh);overflow-y:auto;min-width:0}
+.kinListRow{display:flex;align-items:center;color:#4e2c20;text-align:left;width:100%;background:#ffedc0;border:2px solid #bf8750;gap:9px;padding:6px;margin-top:4px}
+.kinListRow span{flex:1}
+#body .kinListRow small{display:block;color:#82522e;font-size:14px;margin-top:3px}
+.kinListRow.love{border-color:#b24435}
+.kinListRow.pal{border-color:#458477}
+.kinListRow:hover,.kinNode:hover span{background:#ffca66}
+.kinEvent{padding:8px 4px;border-bottom:1px dashed #c39766;font-size:15px}
+#body .kinEvent small{color:#87512a}
+.kinEvent .whoKin{background:transparent;color:#1d6a5a;border:none;text-decoration:underline;padding:2px}
+.kinCouple{justify-content:space-between;border-bottom:1px dashed #c39766;font-size:14px}
+@media(max-width:670px){.kinLayout{grid-template-columns:1fr}.kinRing{aspect-ratio:1}.kinList{max-height:200px}#modal.kinOpen #body{padding:9px}.kinNode .portrait{width:31px;height:31px}.kinNode.self .portrait{width:50px;height:50px}.kinNode{font-size:13px}.familyHead{flex-wrap:wrap}}

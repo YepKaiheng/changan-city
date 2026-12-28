@@ -31,22 +31,37 @@ function mix32(value){
  let n=value>>>0;n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);
  return (n^(n>>>16))>>>0
 }
-function resident(id){
- const h=register.index.get(Math.floor(id/4)),i=id%4;if(!h||i>=h[1])return null;
- const seed=city.life.seed,f=h[0]-1,base=mix32(f+seed),roll=mix32(id+seed+3581);
- const from=n=>origins[n%origins.length],origin=from(base);
- const family=clanNames[(f*23+seed)%clanNames.length];
- const female=i===1||i!==0&&!!(roll&1)||i===0&&h[1]===1&&!!(roll&1);
- const small=i>=2,age=ageOf(h,i);
- const given=(Math.floor(f/clanNames.length)*4+i)*211+mix32(family.charCodeAt(0)+seed)%10007;
- const first=firstChars[given%firstChars.length],letters=lastChars[+female];
+function fullName(id,bio=bioOf(id)){
+ const seed=city.life.seed,f=Math.floor(id/4)-1;
+ const family=clanNames[((bio.clan??f)*23+seed)%clanNames.length];
+ const given=bio.given??((Math.floor(f/clanNames.length)*4+id%4)*211+mix32(family.charCodeAt(0)+seed)%10007);
+ const first=firstChars[given%firstChars.length],letters=lastChars[+bio.female];
  let last=letters[Math.floor(given/firstChars.length)%letters.length];
  if(first===last)last=letters[(letters.indexOf(last)+1)%letters.length];
- const name=family+first+last;
+ return family+first+last
+}
+function nameBaby(child){
+ // 新生儿随父姓。独立选取名字，避开已登记的同名街坊和故人。
+ const l=city.life,bio=l.book[child],used=new Set();
+ for(const key in l.book)if(+key!==child)used.add(fullName(+key));
+ const size=firstChars.length*lastChars[+bio.female].length;
+ const start=mix32(child+l.seed+35789)%size;
+ for(let i=0;i<size;i++){
+  bio.given=(start+i)%size;
+  if(!used.has(fullName(child,bio)))break
+ }
+}
+function resident(id){
+ const h=familyOf(id),bio=bioOf(id);if(!bio)return null;
+ const seed=city.life.seed,f=Math.floor(id/4)-1,base=mix32(f+seed),roll=mix32(id+seed+3581);
+ const from=n=>origins[n%origins.length],origin=bio.bornHere?'长安':from(base);
+ const female=bio.female;
+ const small=bio.parents.length>0,age=yearsOld(bio);
+ const name=fullName(id,bio);
  const skill=roll%vocations.length;
  const [trade,detail,goal]=vocations[skill],keepsake=keepsakes[mix32(roll)%keepsakes.length];
  const child=age<16;
- const story=small?(name+'在'+origin+'长大，'+(child?'最爱':'小时候最爱')+childhood[roll%childhood.length]+'。最珍惜的是'+keepsake+'。'+(child?'长大后想当一名'+trade+'。':detail+'。')):
+ const story=age<5?name+'在'+origin+'出生，家人为孩子珍藏着'+keepsake+'。':small?(name+'在'+origin+'长大，'+(child?'最爱':'小时候最爱')+childhood[roll%childhood.length]+'。最珍惜的是'+keepsake+'。'+(child?'长大后想当一名'+trade+'。':detail+'。')):
    (name+'是'+origin+'人，'+detail+'。随身带着'+keepsake+'，'+goal+'。');
  return {id,h,name,age,origin,trade:child?'蒙童':trade,story,roll,child,female,color:(roll>>>9)%7,skill}
 }
@@ -73,8 +88,8 @@ const wishes=[
  ['granary','想替粮仓校准量斗','新量斗上刻好了第一道准线']
 ];
 function personalWish(p){
- const [type,request,done]=p.id%4>=2?['school','想进学堂学写自己的名字','已经能工工整整写出自己的名字了']:wishes[p.skill];
- const bit=1<<(p.id%4);
+ const [type,request,done]=p.age<16?['school','想进学堂学写自己的名字','已经能工工整整写出自己的名字了']:wishes[p.skill];
+ const bit=1<<slotOf(p.h,p.id);
  return {type,request,done,bit,fulfilled:!!(p.h[6]&bit),ready:!!(p.h[2]&&count(type))}
 }
 function addressOf(h){
