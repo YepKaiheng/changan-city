@@ -78,7 +78,7 @@ let pole;
 let walkerHits=[];
 function personAt(x,y){
  if(mode||prefs.grid||scale<.8)return null;
- const hit=walkerHits.findLast(p=>Math.abs(x-p.x)<Math.max(6,5*scale)&&y>p.y-19*scale&&y<p.y);
+ const hit=walkerHits.findLast(p=>Math.abs(x-p.x)<Math.max(6,(p.worker?13:5)*scale)&&y>p.y-19*scale&&y<p.y);
  return hit?resident(hit.id):null
 }
 function groundChanged(){
@@ -102,6 +102,7 @@ function draw(now){
  const hour=townHour();
  if(lifeMap?.day!==townDay())syncRoutines();
  updateClock(hour);
+ if(watchOrder)followOrder();
  if(following)updateFollow(hour);
  view.fillStyle='#9bbd5e';view.fillRect(0,0,width,height);
  const paint=(s,x,y,flip=false)=>{
@@ -136,6 +137,7 @@ function draw(now){
  }
  const queue=scenery.filter(o=>visible(o.x,o.y));
  gatherResidents(queue,visible,hour);
+ gatherBuilders(queue,visible);
  if(city.land)inlandBoats(queue,visible);
  else for(let strip of canals)for(let j=0;j<18;j++){
   const y=61-((elapsed*.24+63+j*6.7)%120),x=strip+.56;
@@ -154,13 +156,14 @@ function draw(now){
  for(let o of queue){
   const hovering=hs&&o.b&&(o.b.t==='hall'?kind(...hover)==='hall':hoverKey===key(o.b.x,o.b.y));
   if(o.person){
-   walkerHits.push({x:originX+o.x*scale,y:originY+o.y*scale,id:o.person});
+   walkerHits.push({x:originX+o.x*scale,y:originY+o.y*scale,id:o.person,worker:o.worker});
    view.beginPath();view.ellipse(originX+o.x*scale,originY+o.y*scale,6*scale,2.6*scale,0,0,Math.PI*2);view.fillStyle='#50302459';view.fill()
   }
   if(o.tag==='wall'&&o.d>0&&(mode||hs&&Math.abs(tile(...hover)[0]-o.x)<55&&Math.abs(tile(...hover)[1]-o.y)<80))view.globalAlpha=.3;
   if(harvestMode&&(o.tag==='mountain'||o.tag==='tree'))view.globalAlpha=.6;
   if(mode&&o.tag&&o.tag!=='wall')view.globalAlpha=hover&&Math.abs(o.x-tile(...hover)[0])<35&&Math.abs(o.y-tile(...hover)[1])<35?.12:.35;
   if(relocate===o.b&&relocate)view.globalAlpha=.35;
+  if(o.fade){view.globalAlpha=Math.min(view.globalAlpha,.22);o.fade=false}
   if(hovering&&!mode)view.filter='brightness(1.15)';
   paint(o.s,o.x,o.y,o.flip);
   if(o.together){
@@ -181,7 +184,7 @@ function draw(now){
   }
   followMark()
  }
- drawAtlas();markers();drawViewMark(now);showTeachingPlot(now);
+ drawOrders();drawAtlas();markers();drawViewMark(now);showTeachingPlot(now);
  if(markedHouse&&now<markedHouse.until&&!mode){
   const {x,y}=markedHouse,[u,v]=screen(x,y);
   highlight(x,y,'#ffda5738','#fff784',3);

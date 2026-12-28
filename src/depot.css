@@ -1,9 +1,6 @@
-#stockChip{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--pad) + var(--h) + 8px);display:flex;align-items:center;gap:12px;padding:4px 11px;color:#ffe9b1;font-size:14px;z-index:3;white-space:nowrap}
-@media(min-width:901px) and (min-height:611px){#gameArea:not([inert])~#toast{top:calc(var(--pad) + var(--h) + 56px)}}
-#stockChip i{font-style:normal;color:#afead6}
 .matIcon{width:24px;height:20px;vertical-align:middle;flex-shrink:0}
-#stockChip span,.matBanner span,.buildBill span{display:inline-flex;align-items:center;gap:4px}
-#stockChip b,.matBanner b{color:#ffd16b;font-weight:400}
+.matBanner span,.buildBill span{display:inline-flex;align-items:center;gap:4px}
+.matBanner b{color:#ffd16b;font-weight:400}
 .matBanner,.buildBill,.matHeader{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
 .matBanner{justify-content:space-between;padding:8px 10px;background:#27485a;color:#ffecc1;border:2px solid #412b28}
 #body .matBanner small{color:#ace6d6}
@@ -16,6 +13,4 @@
 #body .matBox .action{min-height:36px;font-size:15px}
 .buildBill{font-size:14px;margin:5px 0;color:#623a24}
 #body .buildBill button{flex:none;padding:2px 6px;min-height:28px;font-size:14px;margin:0}
-#gameArea:has(#follow:not([hidden])) #stockChip{display:none}
-@media(max-width:900px),(max-height:610px){#stockChip{display:none}}
 @media(max-width:540px){#body .matBox .action{padding:4px 5px;font-size:14px}.matBox{padding:6px}.matBanner{font-size:14px;gap:5px}}

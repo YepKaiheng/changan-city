@@ -73,7 +73,7 @@ function mountSeed(){
 function confirmLand(){
  const keep=landIntent==='keep';
  return group(row('地貌',landName(draftLand)),row('种子码',landCode(draftLand)))+
-  '<p>'+(keep?'只更换山河。城中 '+city.pop+' 名居民、全部建筑和钱粮都会保留。桥梁和地形收益会按新地图重算，采伐与开山痕迹会清除。':'将从开元元年重新开始，替换当前城池、居民和进度。')+'游戏仅有一个自动存档，想保留原城请先导出。</p>'+
+  '<p>'+(keep?'只更换山河。城中 '+city.pop+' 名居民、全部建筑和钱粮都会保留。桥梁和地形收益会按新地图重算，采伐与开山痕迹会清除，未完工单将撤销并退还施工费用和材料，采下未入库的木石会丢失。':'将从开元元年重新开始，替换当前城池、居民和进度。')+'游戏仅有一个自动存档，想保留原城请先导出。</p>'+
   actions(button('export','导出旧城','light'),button('landEdit','继续调整','light'),button('landApply',keep?'确认更换':'确认覆盖开城','danger'))
 }
 function worldAction(a){
@@ -104,6 +104,7 @@ function worldAction(a){
  if(a==='landApply'&&menu==='confirmLand'&&landValid(draftLand)){
   if(landIntent==='keep'){
    if(landClashes(draftLand).length)return true;
+   for(const j of [...city.sites])removeSite(j,true);
    city.land=draftLand;city.felled={};log('山河新貌 · '+landName(draftLand)+'。');changeCity(city);toast('建筑和居民已保留')
   }else changeCity(newCity(draftLand));
   if(width>740){zoomBy(.58);visit(0,0)}

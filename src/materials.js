@@ -37,34 +37,29 @@ function groveDensity(i,j,outside,ground,border){
  return outside?.94:ground===WOOD?.91:ground===FOOT?.2:border?.77:.22
 }
 function forestHere(x,y){
- if(!inTown(x,y)||at(x,y)||river(x,y)||landAt(x,y)===PEAK||city.felled[key(x,y)]>city.month)return false;
+ if(!inTown(x,y)||at(x,y)||river(x,y)||landAt(x,y)===PEAK)return false;
+ return treeOn(city,x,y,landAt(x,y))
+}
+function treeOn(s,x,y,ground){
+ if(s.felled?.[key(x,y)]>s.month)return false;
  const toss=((Math.imul((x+37)*731231+(y+31)*277919,1664525)+1013904223)>>>0)/4294967296;
- return toss<groveDensity(x,y,false,landAt(x,y),Math.min(x,y)<LOW+2||Math.max(x,y)>HIGH-2)
+ return toss<groveDensity(x,y,false,ground,Math.min(x,y)<LOW+2||Math.max(x,y)>HIGH-2)
 }
 function harvestable(n,x,y){
- if(!inTown(x,y)||at(x,y))return false;
+ if(!inTown(x,y)||at(x,y)||orderHere(x,y))return false;
  return n===STONE?landAt(x,y)===PEAK:forestHere(x,y)
 }
 function harvestProblem(n,x,y){
  if(!harvestable(n,x,y))return n===STONE?'请选择空置山峰':'请选择有树的空地';
- if(city.stock[n]+(n===STONE?8:6)>stats.supply.capacity)return '库容不足，可建货栈或先卖出部分建材';
+ if(city.stock[n]+incoming(n)+(n===STONE?8:6)>stats.supply.capacity)return '库容不足，可建货栈或先卖出部分建材';
  if(n===STONE&&city.coin<12)return '开山需要 12 文';
  return ''
-}
-function takeResource(n,x,y){
- if(harvestProblem(n,x,y))return false;
- if(n===STONE){
-  (city.land.dug??={})[key(x,y)]=1;city.stock[STONE]+=8;city.coin-=12
- }else{
-  city.felled[key(x,y)]=city.month+12;city.stock[TIMBER]+=6
- }
- return true
 }
 function tradeGoods(n,buy){
  if(![STONE,TIMBER].includes(n))return false;
  const coin=n===STONE?(buy?-45:25):(buy?-35:20);
  const balance=city.stock[n]+(buy?5:-5);
- if(buy&&balance>stats.supply.capacity||balance<0||city.coin+coin<0)return false;
+ if(buy&&balance+incoming(n)>stats.supply.capacity||balance<0||city.coin+coin<0)return false;
  city.coin+=coin;city.stock[n]=balance;return true
 }
 function regrowForest(){

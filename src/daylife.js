@@ -9,7 +9,7 @@ function updateClock(h){
  }
 }
 function stopFollowing(){
- following=0;followTag='';followPoint=null;followEl.hidden=true
+ watchOrder=null;following=0;followTag='';followPoint=null;followEl.hidden=true
 }
 function trackPerson(id){
  if(!lifeMap.people.has(id))return;
@@ -24,10 +24,10 @@ function updateFollow(h){
  const pos=streetPosition(a,h);
  [camX,camY]=tile(pos.x,pos.y);position();
  followPoint={...pos,id:following};
- const token=following+'-'+pos.s.text+a.role+speed;
+ const token=following+'-'+pos.s.text+a.role+speed+(pos.s.task?jobName(pos.s.task):'');
  if(followTag!==token){
   const p=resident(following);followTag=token;
-  followEl.innerHTML='<button data-do="meet'+p.id+'" class="who">'+face(p)+'<span>'+p.name+' · '+a.role+'<small>'+pos.s.text+'</small></span></button>'+
+  followEl.innerHTML='<button data-do="meet'+p.id+'" class="who">'+face(p)+'<span>'+p.name+' · '+(pos.s.task?jobName(pos.s.task):a.role)+'<small>'+pos.s.text+'</small></span></button>'+
     '<button data-do="watchSpeed" class="followSpeed">'+(speed===0?'继续':speed===.35?'常速':'慢看')+'</button><button data-do="unfollow" aria-label="结束跟随">'+icons.close+'</button>'
  }
 }
@@ -55,6 +55,11 @@ function followMark(){
 function residentSchedule(p){
  const a=lifeMap.people.get(p.id);if(!a)return '';
  const s=currentStop(a),plan=itinerary(a);
+ if(s.task){
+  const j=s.task;
+  return '<div class="schedule"><div><b>'+jobRole(j)+' · '+jobName(j)+'</b><small>'+jobState(j)+' · '+completion(j)+'%</small></div>'+
+   actions(button('follow','跟随此人'),button('siteNo'+doorOf(j),'查看工地','light'))+'</div>'
+ }
  const role=a.child||a.elder||a.stay?a.role:a.job?a.role+' · '+label(a.job.t)+' '+doorOf(a.job)+' 号':'自营 · '+a.role;
  const firstWork=plan.find(step=>step.kind==='work');
  const chips=plan.filter((q,i)=>i&&q.kind!=='walk'&&(q.kind!=='work'||q===firstWork)).map(q=>
@@ -143,6 +148,7 @@ function gatherResidents(queue,visible,h){
  const ids=lifeMap.street;
  let n=0;
  function queuePerson(a){
+  if(taskOf(a.id))return;
   const pos=streetPosition(a,h),{s,x,y,from,to}=pos,watch=a.id===following;
   if(s.kind==='home'||s.site===a.home&&s.kind==='work')return;
   let [u,v]=tile(x,y),depth=v+3;

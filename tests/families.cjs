@@ -1,6 +1,6 @@
 // node tests/families.cjs  在独立城池内验证家庭成员、长期人口、关系、材料与交易。
 const fs=require('node:fs'),path=require('node:path');
-const sources=['expansion','scenes','chapters','workshops','households','kin','court','terrain','minds','materials','model','people','routine','kinPanel'];
+const sources=['expansion','scenes','chapters','workshops','households','kin','court','terrain','minds','materials','construction','model','people','routine','kinPanel'];
 const code=sources.map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n');
 const restart=Function('localStorage',code+'\nreturn city;');
 Function('assert','toast','restart',code+'\nfunction refresh(){syncRoutines()}\n('+test.toString()+')()')(require('node:assert/strict'),()=>{},restart);
@@ -87,20 +87,26 @@ function test(){
  load(initial);
  const old=clone(initial);old.stock=old.stock.slice(0,16);delete old.felled;delete old.life.book;delete old.life.ties;delete old.life.chronicle;
  load(old);assert.equal(city.stock.length,17);assert.equal(city.stock[STONE],24);
- const [x,y]=landMap(city.land).points[PEAK],coin=city.coin,stock=city.stock[STONE];
- assert(!fitsLand(seedCell('quarry',x,y),city.land));assert(takeResource(STONE,x,y));assert(!takeResource(STONE,x,y));
+ const [x,y]=nearMaterial(STONE,0,0),coin=city.coin,stock=city.stock[STONE];
+ assert(!fitsLand(seedCell('quarry',x,y),city.land));collect(STONE,x,y);
+ function collect(n,x,y){
+  const j=manualOrder(n,x,y);assert(j);assert(!manualOrder(n,x,y));
+  const old=city.stock[n];
+  for(let i=0;i<2400&&city.sites.includes(j);i++){assert.equal(city.stock[n],old);tickSites(.1)}
+  assert(!city.sites.includes(j),'采集任务未完成 '+jobState(j))
+ }
  assert.equal(landAt(x,y),FOOT);assert.equal(city.coin,coin-12);assert.equal(city.stock[STONE],stock+8);
  const rock=seedCell('quarry',x,y);city.cells[key(x,y)]=rock;
  assert(valid(city));load(clone(city));assert.equal(landAt(x,y),FOOT);
  const yieldInfo={};expandYield(rock,yieldInfo,{},city.coin);assert(yieldInfo.raw>=10);
- const tree=[-2,-2],wood=city.stock[TIMBER];assert(forestHere(...tree));assert(takeResource(TIMBER,...tree));assert(!takeResource(TIMBER,...tree));
+ const tree=[-2,-2],wood=city.stock[TIMBER];assert(forestHere(...tree));collect(TIMBER,...tree);assert(!manualOrder(TIMBER,...tree));
  assert.equal(city.stock[TIMBER],wood+6);load(clone(city));assert(!forestHere(...tree));
  city.month+=12;regrowForest();assert(forestHere(...tree));
  const before=JSON.stringify(city);calculate(seedCell('home',4,-1));assert.equal(JSON.stringify(city),before);
  city.stock[STONE]=0;assert(!spendMaterials('home'));assert.equal(city.stock[TIMBER],wood+6);
  assert(!tradeGoods(STONE,false));assert(tradeGoods(STONE,true));assert(spendMaterials('home'));assert.equal(city.stock[STONE],4);
  assert(spendMaterials('market',1));assert.equal(city.stock[STONE],2);
- city.stock[TIMBER]=stats.supply.capacity;assert(!tradeGoods(TIMBER,true));assert(!takeResource(TIMBER,...tree));
+ city.stock[TIMBER]=stats.supply.capacity;assert(!tradeGoods(TIMBER,true));assert(!manualOrder(TIMBER,...tree));
  assert(tradeGoods(TIMBER,false));city.coin=0;assert(!tradeGoods(STONE,true));
  assert(!valid({...initial,land:{...initial.land,dug:{'0,0':1}}}));
  console.log('通过：旧库存迁移、开山落档、取材不可重复、树木再生、建材扣费、仓储和商队交易')

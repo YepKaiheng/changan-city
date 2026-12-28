@@ -41,7 +41,9 @@ function tabBar(){
 }
 function workplace(b,r){
  if(b.t==='road')return actions(button('changeRoad','更换路面 · '+roadName(b.skin||0)));
+ const shift=city.sites.find(j=>j.mill===doorOf(b));
  let txt=r?.detail?'<p class="good">'+r.detail+'</p>':'';
+ if(shift)txt+=actions(button('siteNo'+doorOf(shift),'本批工单 · '+jobState(shift),'light'));
  if(jobs[b.t]){
   const idle=stats.idle.has(key(b.x,b.y));
   txt+=row('用工 '+jobs[b.t][1]+' 人 · '+sectors[jobs[b.t][0]],b.closed?'手动停工':idle?'缺少劳力':r?'正常运作':'等候通路',r?'good':'bad');

@@ -1,6 +1,6 @@
 // 引导只监听实际游戏动作，不替玩家付费施工或决定来信。
 const lessons=[
- ['安置两户人家','home','让通路的民居达到 6 座。亮格紧挨街道，有空床和余粮才会有人来。','选址建民居'],
+ ['安置两户人家','home','在亮格下两张工单。等车夫送料、工人盖好房子，通路民居达到 6 座。点工地能跟随工人。','选址建民居'],
  ['把街道延出去','road','选好路面，点「铺新路」，在官署相连的街道尽头添一格。陆地 10 文，过河 45 文。','打开道路工坊'],
  ['种一片麦田','field','在通路空地建麦田。靠近水井能增产，缺粮会让居民外迁。','选址种麦田'],
  ['升级一座建筑','field','点麦田选「升级」，多收 12 石粮。也可升级其他通路建筑。','查看可升级建筑'],
@@ -22,16 +22,21 @@ function welcomePanel(){
  actions(button('beginLessons',g.step===10?'重温指引':g.step?'继续指引':'跟着学','selected'),button('laterLessons','自己探索','light'))+
  (g.step>0&&g.step<10?actions(button('skipStep','跳过当前一步','light')):'')
 }
+function pendingLesson(i){
+ const list=city.sites.filter(j=>!j.goods&&linked(j.t,j.x,j.y));
+ if(i===0&&count('home')<6)return list.filter(j=>j.t==='home'&&!j.lv).length+count('home')>=6;
+ return list.some(j=>i===2&&j.t==='field'&&!j.lv||i===3&&j.lv)
+}
 function mentor(){
  const el=$('#coach');
  if(!learning()){el.hidden=true;teachingPlot=null;return}
  const i=city.tutor.step,[title,img,note,go]=lessons[i];
  const ready=i===9&&city.quest===0&&done(goals()[0]);
  el.hidden=false;
- const info=i===0?'已通路 '+count('home')+' / 6 座':i===9?'人口 '+city.pop+' / 50 · 民居 '+count('home')+' / 6':'';
+ const info=i===0?'已通路 '+count('home')+' / 6 座 · 在建 '+city.sites.filter(j=>j.t==='home'&&!j.lv).length:i===9?'人口 '+city.pop+' / 50 · 民居 '+count('home')+' / 6':'';
  el.innerHTML='<button class="lessonTop" data-do="welcome">新手指引　'+(i+1)+' / 10 <small>设置</small></button>'+
   '<div class="lessonTitle">'+pic(img)+title+'</div><p>'+note+'</p>'+
-  (info?'<b>'+info+'</b>':'')+button('tryLesson',ready?'领取赏钱':go,'selected')+
+  (info?'<b>'+info+'</b>':'')+button('tryLesson',pendingLesson(i)?speed?'查看施工进度':'继续施工':ready?'领取赏钱':go,'selected')+
   (i===9&&!ready?button('waitPeople',speed===4?'恢复常速':'加快时间','light'):'')+
   '<button data-do="laterLessons" class="lessonPause">暂停指引</button>'
 }
@@ -51,14 +56,14 @@ function afterConstruction(b){
  if(!learning()||!stats.live.has(key(b.x,b.y)))return;
  const i=city.tutor.step;
  if(i===0&&count('home')>=6||i===1&&b.t==='road'||i===2&&b.t==='field'){
-  nextLesson(i);if(!gesture)choose(null)
+  nextLesson(i);if(!gesture&&mode===b.t)choose(null)
  }else if(i===0&&b.t==='home')suggestPlot('home',false)
 }
 function suggestPlot(t,center=true){
  const choices=[];
  for(const b of stats.roads)for(const [dx,dy] of around){
   const x=b.x+dx,y=b.y+dy;
-  if(!inTown(x,y)||at(x,y)||river(x,y)||landAt(x,y)===PEAK)continue;
+  if(!inTown(x,y)||at(x,y)||orderHere(x,y)||river(x,y)||landAt(x,y)===PEAK)continue;
   const d=Math.abs(x)+Math.abs(y);
   const nearWell=t==='field'&&stats.active.some(q=>q.t==='well'&&Math.max(Math.abs(x-q.x),Math.abs(y-q.y))<=2);
   choices.push({x,y,score:d+(nearWell?-7:0)+(x<0?1:0)+(y<0?2:0)})
@@ -68,7 +73,7 @@ function suggestPlot(t,center=true){
  if(center&&b){zoom=1;projection();visit(b.x,b.y)}
 }
 function showTeachingPlot(now){
- const q=teachingPlot;if(!q||mode!==q.t||at(q.x,q.y))return;
+ const q=teachingPlot;if(!q||mode!==q.t||at(q.x,q.y)||orderHere(q.x,q.y))return;
  const [u,v]=screen(q.x,q.y);
  highlight(q.x,q.y,'#fff42e55','#ffffa5',3);
  const top=round(v-23*scale+sin(now/180)*4);
@@ -104,12 +109,16 @@ function mentorAction(a){
  if(a!=='tryLesson')return false;
  choose(null);
  const i=city.tutor.step;
+ if(pendingLesson(i)){
+  if(!speed){setSpeed(1);mentor()}else show('sites');
+  return true
+ }
  if(i<=2){
   if(i===0&&count('home')>=6){nextLesson(0);return true}
   const t=lessons[i][1];suggestPlot(t);
   if(i===1)openRoad();else choose(t)
  }else if(i===3){
-  focus=['field','home','market','tea','school','inn','mill','opera'].map(t=>stats.active.find(b=>b.t===t&&b.lv<3)).find(Boolean);
+  focus=['field','home','market','tea','school','inn','mill','opera'].map(t=>stats.active.find(b=>b.t===t&&b.lv<3&&!orderHere(b.x,b.y))).find(Boolean);
   if(focus)show('building');else toast('先在路旁新建一座麦田。')
  }else if(i===4){
   const people=[...lifeMap.people.values()];

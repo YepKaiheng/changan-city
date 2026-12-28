@@ -15,7 +15,7 @@ const additions=[
  soup:['粥棚',130,5,0,'每月消耗 8 石粮，民心增加 4 点，最多计三座。附近有菜圃时仅耗 4 石。']
  },
  {
- lumber:['伐木场',150,2,0,'每月采木 6 份，北山林场额外 5 份。木材可造纸、制家具。'],
+ lumber:['伐木场',150,2,0,'每批采木 6 份，北山林场额外 5 份。木材可造纸、制家具。'],
  paper:['纸坊',210,7,0,'每月最多造纸 3 份，每份用 2 份木材。临河上限增加 2 份。'],
  print:['印书局',350,12,1,'每月最多印 2 部书，每部用 2 份纸。靠近书院可增加 1 部产能。'],
  mine:['铁矿场',220,2,0,'每月采铁 5 份，西陲矿岭额外出产 5 份。'],
@@ -57,7 +57,7 @@ const additions=[
  grand:['大明宫',3600,150,0,'完成营造司的宫城工程后可建一座。每月开销 90 文，民心提升 12 点，迁入上限增加 5 人。']
  }
 ];
-const newTypes=Object.assign({},...additions,{quarry:['石料厂',170,4,1,'每月产 5 份石料，山麓额外产 5 份。紧邻山峰再产 3 份。']});
+const newTypes=Object.assign({},...additions,{quarry:['石料厂',170,4,1,'每批采 5 份石料，山麓额外产 5 份。紧邻山峰再产 3 份。']});
 const extraJobs={
  paddy:[0,2],fish:[0,2],range:[0,3],orchard:[0,2],veg:[0,1],bath:[2,2],
  lumber:[0,3],quarry:[1,3],mine:[1,3],herb:[0,2],teaFarm:[0,2],apiary:[0,2],
@@ -163,7 +163,8 @@ function makeSupply(active,yields,counts,plan){
  }
  for(const b of active){
   const r=yields[key(b.x,b.y)];
-  if(r.raw)produce(r,r.material??(b.t==='mulberry'?0:1),r.raw)
+  if(b.t==='lumber'||b.t==='quarry')r.detail='每批最多 '+r.raw+' 份'+resources[r.material]+' · 运抵入库';
+  else if(r.raw)produce(r,r.material??(b.t==='mulberry'?0:1),r.raw)
  }
  for(const t of factoryOrder())for(const r of lists[t]||[]){
   const [i,limit,needs]=recipes[t];

@@ -15,36 +15,31 @@ function showConstructionCost(t,level=0){
 }
 function materialsPanel(){
  const cap=stats.supply.capacity;
- return '<div class="matBanner">'+stockSummary()+'<small>每类可存 '+cap+' 份</small></div>'+
+ return actions(button('sites','工地与车队 · '+city.sites.length+' 张工单','light'))+'<div class="matBanner">'+stockSummary()+'<small>每类可存 '+cap+' 份</small></div>'+
  [TIMBER,STONE].map((n,j)=>{
-  const t=j?'quarry':'lumber',fee=j?45:35,full=city.stock[n]+5>cap;
+  const t=j?'quarry':'lumber',fee=j?45:35,full=city.stock[n]+incoming(n)+5>cap;
   return '<div class="matBox"><div class="matHeader"><img alt="" src="'+paintChoice(t,city.brush)+'"><div><b>'+label(t)+'</b>'+
-   '<small>营业 '+count(t)+' 座 · 本月产 '+stats.supply.made[n]+' 份</small></div></div>'+
-   '<p>'+(j?'空置山峰每格花 12 文，获得石料 8 份，永久变为可营建的山麓。石料厂靠山增产。':'空地上的树木每格可采 6 份木材。树桩保留一年，空地会重新长树。伐木场建在林地上可增产。')+'</p>'+
+   '<small>营业 '+count(t)+' 座 · 待入库 '+incoming(n)+' 份</small></div></div>'+
+   '<p>'+(j?'派石匠开山花 12 文，运回 8 份石料，永久变为山麓。石料厂沿山壁采石，保留山峰。':'派伐木工砍树，车夫运回 6 份木材。空地一年长回。伐木场在林地增产。')+'</p>'+
    actions(button('gather'+n,j?'选地开山':'选地伐木'),button('plant-'+t,locked(t)?'查看解锁':'建'+label(t),'light'))+
    actions(button('buyMat'+n,full?'库容不足':'买 5 份 · '+fee+' 文','light',full||city.coin<fee),button('sellMat'+n,'卖 5 份 · '+(j?25:20)+' 文','light',city.stock[n]<5))+'</div>'
  }).join('')+
  '<p>建造和升级会用掉建材。铺路、种麦、建伐木场和石料厂只收铜钱。迁移免费，拆除只退铜钱。旧城没有山峰时，可建厂、交易或更换地形。</p>'+
  actions(button('industry','工坊库存','light'),button('trade','商队','light'))
 }
-function harvestHint(n){return n===STONE?'开山 · 每格 12 文，石料 +8，永久改为山麓':'伐木 · 每格木材 +6，空地一年后长回'}
+function harvestHint(n){return n===STONE?'派人开山 · 每格 12 文，石料 8 份，永久改为山麓':'派人伐木 · 运回木材 6 份，空地一年后长回'}
 function beginHarvest(n){
  const [x,y]=grid(camX,camY);
- let best,score=Infinity;
- for(let j=LOW;j<=HIGH;j++)for(let i=LOW;i<=HIGH;i++){
-  const d=(i-x)**2+(j-y)**2;
-  if(d<score&&harvestable(n,i,j)){best=[i,j];score=d}
- }
- if(!best){toast(n===STONE?'没有可开采的山峰，可建石料厂或向商队购买':'当前没有可采的林木');return}
+ const best=nearMaterial(n,x,y);
+ if(!best){toast(n===STONE?'没有可达的山峰，可架桥、建石料厂或购买':'没有可达的林木，可架桥、建伐木场或购买');return}
  if(harvestProblem(n,...best)){toast(harvestProblem(n,...best),'warn');return}
  closeMenu();choose(null);harvestMode=n;visit(...best);dock()
 }
 function gatherAt(n,x,y){
  const msg=harvestProblem(n,x,y);
  if(msg){toast(msg,'warn');return}
- if(!takeResource(n,x,y))return;
- tileset.clear();viewKey='';finish();dock();
- burst(x,y,n===STONE?'石料 +8':'木材 +6','#ffdf85')
+ const j=manualOrder(n,x,y);
+ if(j)announceSite(j)
 }
 function gatherPanel(){
  const [x,y]=workPlot,n=STONE,msg=harvestProblem(n,x,y);

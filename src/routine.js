@@ -123,6 +123,7 @@ function syncRoutines(){
  }
  const all=Array.from(map.people.values());
  map.street=all.length<=260?all:Array.from({length:260},(_,j)=>all[(day*173+Math.floor(j*all.length/260))%all.length]);
+ reconcileSites();
 }
 function roadJourney(a,b){
  const {doors,paths,nodes,neighbors}=lifeMap;
@@ -200,10 +201,12 @@ function itinerary(a){
  a.plan=plan;return plan
 }
 function currentStop(a,hour=townHour()){
+ const j=taskOf(a.id);if(j&&hour===townHour())return crewStop(j).s;
  const h=hour<4?hour+24:hour;
  return itinerary(a).find(s=>h<s.end)
 }
 function streetPosition(a,hour=townHour()){
+ const j=taskOf(a.id);if(j&&hour===townHour())return crewStop(j);
  const s=currentStop(a,hour),r=s.route;
  if(!r)return {s,x:s.site.x,y:s.site.y};
  const h=hour<4?hour+24:hour;

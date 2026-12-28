@@ -1,6 +1,6 @@
 // node tests/world.cjs — 仅在内存构建城池，不读取本地游戏进度。
 const fs=require('node:fs'),path=require('node:path');
-const sources=['expansion','scenes','chapters','workshops','households','kin','court','terrain','minds','materials','model','people','routine','council'];
+const sources=['expansion','scenes','chapters','workshops','households','kin','court','terrain','minds','materials','construction','model','people','routine','council'];
 const src=sources.map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n');
 Function('assert','toast','refresh',src+'\n('+test.toString()+')()')(require('node:assert/strict'),()=>{},()=>{});
 function test(){

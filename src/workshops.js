@@ -54,7 +54,7 @@ function modernize(s){
  const starter=!s.stock||s.stock.length<17;
  s.stock=resources.map((_,i)=>s.stock?.[i]??0);
  if(starter){s.stock[TIMBER]=Math.max(s.stock[TIMBER],30);s.stock[STONE]=24}
- s.felled??={};
+ s.felled??={};s.sites??=[];
  s.works??=[];s.policy??=1;s.bricksFirst??=false;s.furnitureFirst??=false;
  s.priority??=0;s.hoard??=false;s.silkOrders??=0;s.lastSilk??=-1;s.brush??=0;
  s.paving??=0;s.found??=[];s.unreadViews??=false;

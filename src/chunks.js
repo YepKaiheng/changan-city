@@ -144,6 +144,7 @@ function makeChunk(cx,cy){
     }
     continue
    }
+   if(!outside&&orderHere(i,j)?.goods===0)continue;
    if(outside&&(Math.abs(i-1)<=1||Math.abs(j-1)<=1)){
     if((i===0||j===0)&&(i+j)%5===0)push(pole,x,y,y+1,null,false,'pole');
     if(i!==1&&j!==1&&rand()<.48)push(pick(bushes),x,y,y,null,false,'bush');

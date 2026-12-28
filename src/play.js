@@ -2,7 +2,8 @@ let gesture=null,pointers=new Map(),pinch=0;
 function selectAt(px,py){
  visibleWorld();
  let [u,v]=worldPos(px,py),square=grid(u,v);
- if(harvestMode||prefs.grid||mode&&mode!=='remove')return square;
+ if(harvestMode||prefs.grid||mode&&mode!=='remove'||orderHere(...square))return square;
+ const work=hitOrder(px,py);if(work)return [work.x,work.y];
  const [cx,cy]=tile(...square),target=at(...square);
  // Keep the footprint of a building selectable even behind a taller neighbour.
  if(target&&target.t!=='road'&&Math.abs(cx-u)+2*Math.abs(cy-v)<23)return square;
@@ -16,6 +17,8 @@ function selectAt(px,py){
 }
 function place(x,y){
  if(harvestMode){gatherAt(harvestMode,x,y);return}
+ const site=orderHere(x,y);
+ if(site&&!relocate&&mode!=='road'){choose(null);openSite(site);return}
  if(!mode){
   focus=at(x,y);
   if(focus)show('building');
@@ -33,7 +36,11 @@ function place(x,y){
  }
  if(mode==='remove'){focus=at(x,y);show('demolish');return}
  const paid=relocate?0:fee(mode,x,y);
- if(!relocate&&!spendMaterials(mode))return;
+ if(!relocate&&mode!=='road'){
+  const j=commission(mode,x,y);
+  if(j)announceSite(j);
+  return
+ }
  if(relocate)delete city.cells[key(relocate.x,relocate.y)];
  const b=mode==='road'?newRoad(x,y):seedCell(mode,x,y,relocate?.lv||1);
  if(relocate)moveHousehold(relocate,b);
@@ -98,9 +105,10 @@ canvas.addEventListener('pointermove',e=>{
  }
  const p=personAt(x,y);
  if(p){
-  hover=null;canvas.style.cursor='pointer';const a=lifeMap.people.get(p.id);tip('<b>'+p.name+' · '+a.role+'</b>'+currentStop(a).text+'　点击拜访',x,y);return
+  hover=null;canvas.style.cursor='pointer';const a=lifeMap.people.get(p.id);tip('<b>'+p.name+' · '+(taskOf(p.id)?jobRole(taskOf(p.id)):a.role)+'</b>'+currentStop(a).text+'　点击拜访',x,y);return
  }
- const [i,j]=hover,b=at(i,j);
+ const [i,j]=hover,b=at(i,j),site=orderHere(i,j);
+ if(site&&!mode){tip('<b>'+jobName(site)+' · '+completion(site)+'%</b>'+jobState(site)+'　点击查看工单',x,y);canvas.style.cursor='pointer';return}
  if(!mode&&b){
   const r=stats.yields[key(i,j)],active=[];
   for(const [id,group] of stats.views.sets)if(group.includes(b))active.push(wonders[id][0]);

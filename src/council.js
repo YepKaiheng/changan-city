@@ -28,7 +28,7 @@ function mainRoad(i){
  const [,x,y]=gates[i],dx=Math.sign(x-1),dy=Math.sign(y-1),cells=[];
  let cost=0,blocker=null;
  for(let a=1,b=1;inTown(a,b);a+=dx,b+=dy){
-  const c=at(a,b);
+  const c=at(a,b)||orderHere(a,b);
   if(!c){cost+=fee('road',a,b);cells.push([a,b])}
   else if(c.t!=='road'&&!blocker)blocker=c
  }
@@ -77,7 +77,7 @@ function councilAction(a){
 function inventory(){
  const s=stats,z=s.supply;
  const goods=products.map((k,i)=>'<tr><td>'+k+'</td><td>'+city.stock[i]+'</td><td>'+signed(z.made[i])+'</td><td>'+signed(-z.used[i])+'</td><td>'+z.stock[i]+'</td></tr>').join('');
- return actions(button('depot','建材库 · 伐木、开山与贸易','light'))+'<h3>人手 '+(s.labor-s.free)+' / '+s.labor+'　空闲 '+s.free+' 人</h3>'+
+ return actions(button('sites','工地与车队 · '+city.sites.length),button('depot','建材库 · 伐木、开山与贸易','light'))+'<h3>人手 '+(s.labor-s.free)+' / '+s.labor+'　空闲 '+s.free+' 人</h3>'+
  '<p>每百人中有 '+(builtProject(2)?70:65)+' 名劳力。选择优先招工的行业。按钮显示在岗人数和需求人数。</p>'+
  actions(...sectors.map((a,i)=>button('priority'+i,a+' '+s.staff[i]+'/'+s.demand[i],i===city.priority?'selected':'light')))+
  (s.idle.size?'<p class="bad">'+s.idle.size+' 处缺工。可调整招工顺序，或让其他店铺停工。</p>':'')+
@@ -88,5 +88,5 @@ function inventory(){
  '<h3>货物明细　每类上限 '+z.capacity+'</h3>'+row('商行 / 专卖店本月售货',z.exports+' / '+z.retail+' 文')+
  '<table><thead><tr><th>货物</th><th>库存</th><th>生产</th><th>耗售</th><th>月末</th></tr></thead><tbody>'+goods+'</tbody></table>'+
  '<h3>加工配方</h3>'+factoryOrder().map(t=>row(label(t),recipes[t][2].map(([j,n])=>n+resources[j]).join(' + ')+' → 1'+resources[recipes[t][0]])).join('')+
- '<p>先收原料，再按上表顺序加工，最后出售。同种原料优先供应排在前面的作坊。缺料时可点击作坊停工。</p>'+actions(button('cat1','建造作坊'),button('cat2','建造商铺','light'))
+ '<p>木石由车夫送达后入库。月末结算其他原料，再按上表顺序加工、出售。同种原料优先供应排在前面的作坊。缺料时可点击作坊停工。</p>'+actions(button('cat1','建造作坊'),button('cat2','建造商铺','light'))
 }

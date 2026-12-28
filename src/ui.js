@@ -22,7 +22,7 @@ function syncSound(){
  else song.play().catch(()=>{});
 }
 function setSpeed(n){
- speed=n;$$('[data-speed]').forEach(b=>{b.classList.toggle('on',+b.dataset.speed===n);b.setAttribute('aria-pressed',+b.dataset.speed===n)})
+ speed=n;if(learning())mentor();$$('[data-speed]').forEach(b=>{b.classList.toggle('on',+b.dataset.speed===n);b.setAttribute('aria-pressed',+b.dataset.speed===n)})
 }
 function toast(msg,style=''){
  let el=$('#toast');el.hidden=false;el.textContent=msg;el.className=style;
@@ -37,16 +37,18 @@ function tip(html,X,Y,center=false){
  el.style.left=x+'px';el.style.top=Math.max(8,y)+'px'
 }
 function conditions(q){return q[2].map(([title,n,max])=>'<div class="requirement '+(n>=max?'ok':'')+'"><i>'+(n>=max?'✓':'')+'</i>'+title+'<b>'+n+' / '+max+'</b></div>').join('')}
+function compactValue(n){
+ return n>=10000?(n/10000).toFixed(1)+'万':num(n)
+}
 function resource(k,title,n,add,sub=''){
- const value=n>=100000?(n/10000).toFixed(1)+'万':num(n);
- return '<button class="resource" data-do="'+(k==='pop'?'census':'ledger')+'" title="'+(k==='pop'?'查看居民与住处':'查看收支与繁荣详情')+'">'+pic(k)+'<small>'+title+(add!==null?'<em class="'+(add<0?'bad':'')+'">'+signed(add)+'</em>':'')+'</small><strong>'+value+(sub?'<span> / '+sub+'</span>':'')+'</strong></button>'
+ const value=compactValue(n);
+ return '<button class="resource" data-do="'+(k==='pop'?'census':'ledger')+'" aria-label="'+title+' '+n+'" title="'+title+' '+num(n)+' · '+(k==='pop'?'查看居民与住处':'查看收支与繁荣详情')+'">'+pic(k)+'<small>'+title+(add!==null?'<em class="'+(add<0?'bad':'')+'">'+(Math.abs(add)>=1000?(add>0?'+':'−')+(Math.abs(add)/1000).toFixed(1)+'千':signed(add))+'</em>':'')+'</small><strong>'+value+(sub?'<span> / '+sub+'</span>':'')+'</strong></button>'
 }
 function refresh(){
- $('#stockChip').innerHTML=stockSummary()+'<i>建材 ›</i>';
  syncRoutines();updateClock(townHour());mentor();updateCivic();discoverViews();
  $('#year').textContent=dateText();
  $('#month').textContent=seasonName()+' · '+months[city.month%12];
- $('#resources').innerHTML=resource('coin','铜钱',city.coin,stats.income)+resource('rice','粮食',city.rice,stats.net)+resource('pop','人口',city.pop,null,stats.cap)+resource('rich','繁荣',stats.rich,null);
+ $('#resources').innerHTML=resource('coin','铜钱',city.coin,stats.income)+resource('rice','粮食',city.rice,stats.net)+resource('pop','人口',city.pop,null,stats.cap)+resource('rich','繁荣',stats.rich,null)+siteResources();
  $('#mood').textContent='民心 '+stats.mood+'  ·  '+policies[city.policy];
  const q=goals()[city.quest];
  $('#objective').innerHTML=q?'<h3>'+q[0]+'</h3>'+conditions(q)+'<button data-do="'+(done(q)?'claim':'quests')+'" class="reward '+(done(q)?'ready':'')+'"><span>奖励 '+pic('coin')+'<b>'+q[1]+'</b></span><em>'+(done(q)?'领赏 ›':'详情 ›')+'</em></button>':'<h3>盛世长安</h3><button class="reward" data-do="quests">十二令皆成，继续营建 ›</button>';
@@ -88,7 +90,7 @@ const row=(k,v,cls='')=>'<div class="row"><span>'+k+'</span><b class="'+cls+'">'
 const group=(...a)=>'<div class="group">'+a.join('')+'</div>';
 const val=(k,n)=>'<span class="value">'+pic(k)+n+'</span>';
 function show(type,extra){
- if(['pave','views','catalogue','depot','network','familyNews','census','visitors','workPlot'].includes(type))$('#toast').hidden=true;
+ if(['sites','site','building','cancelSite','pave','views','catalogue','depot','network','familyNews','census','visitors','workPlot'].includes(type))$('#toast').hidden=true;
  menu=type;hideTip();hover=null;
  $('#modal').classList.toggle('kinOpen',type==='network');
  $('#modal').classList.toggle('worldOpen',type==='world');
@@ -106,13 +108,16 @@ function show(type,extra){
  else if(type==='workPlot'){title='开山取石';html=gatherPanel()}
  else if(type==='network'){title='街坊关系网';html=familyNetwork()}
  else if(type==='familyNews'){title='长安 · 城中家事';html=familyNews()}
+ else if(type==='sites'){title='工地与车队 · '+city.sites.length+' 张工单';html=siteList()}
+ else if(type==='site'){title=jobName(activeSite)+' · 工单';html=siteDetail(activeSite)}
+ else if(type==='cancelSite'){title='撤销工单';html=cancelDetails(activeSite)}
  else if(type==='world'){title='山河种子 · 地图预览';html=seedPanel()}
  else if(type==='confirmLand'){title='确认山河';html=confirmLand()}
  else if(type==='day'){title='长安一日';html=dayPanel()}
  else if(type==='pave'){title='道路工坊';html=pavingPanel()}
  else if(type==='views'){title='长安胜景录 · '+city.found.length+' / '+wonders.length;html=viewsPanel()}
  else if(type==='policy'){title='赋税与民心';html=policyPanel()}
- else if(type==='works'){title='营造司';html=publicWorks()}
+ else if(type==='works'){title='营造司';html=actions(button('sites','工地与车队 · '+city.sites.length+' 张工单'))+publicWorks()}
  else if(type==='route'){title='官道工程';html=roadPlan()}
  else if(type==='industry'){title='工坊调度';html=inventory()}
  else if(type==='styles'||type==='skinOne'){title='建筑皮肤';html=stylePanel(type==='skinOne')}
@@ -172,7 +177,7 @@ function show(type,extra){
    html+=memberViews(b)+houseInfo(b)+onSite(b);
    if(up&&b.lv<3){
     html+='<p>下一级增加 '+({home:'6 个床位',field:'12 石月产',market:'16 文月收',tea:'16 文月收',inn:'24 文月收',school:'1 名迁入上限，月支出多 6 文',mill:'16 石月产',opera:'20 文月收'}[t])+'，繁荣 +4。</p>'+
-     showConstructionCost(t,b.lv)+actions(button('upgrade','升级 · '+upgradeFee(b)+' 文','',city.coin<upgradeFee(b)||!!buildNeeds(t,b.lv).why))
+     showConstructionCost(t,b.lv)+actions(button('upgrade',(buildNeeds(t,b.lv).why?'排队等料':'升级')+' · '+upgradeFee(b)+' 文','',city.coin<upgradeFee(b)||!!orderHere(b.x,b.y)))
    }
    html+=t==='hall'?actions(button('ledger','查看城务'),button('quests','营建令','light')):actions(t==='road'?'':button('move','迁移','light'),button('removeOne','拆除','danger'))
   }
@@ -191,7 +196,7 @@ function show(type,extra){
  }else if(type==='guide'){
   title='游玩指南';html=actions(button('welcome','新手指引 · '+(city.tutor?.step||0)+' / 10'),button('day','长安一日','light'))+actions(button('eventSchool','坊间事件演练 · 10 种情景','light'))+'<h3>第一步　迎接新住户</h3><p>选择下方的「民居」，点击路边亮格建造。建两间后，等人口达到 50，点击营建令领赏。</p>'+
    '<h3>遇见长安人</h3><p>点人口、住宅或街上的行人查看户籍。城门外的人家按月整户迁入，须有一处通路住宅住得下全家。缺粮时暂停迁入。户籍中的「愿」表示一桩可完成的心愿，圆愿可收谢礼。</p>'+
-   '<h3>跟着居民游长安</h3><p>点左上角时辰，看谁在赶路、做活或闲游。点居民名字，再点「跟随此人」，镜头就会跟着他。拖动地图或按 Esc 结束跟随。常速每 3 分钟一个昼夜，每 20 秒结算一个月。二倍和四倍速只加快城务，居民作息和天色保持常速。</p>'+
+   '<h3>跟着居民游长安</h3><p>点左上角时辰，看谁在赶路、做活或闲游。点居民名字，再点「跟随此人」，镜头就会跟着他。拖动地图或按 Esc 结束跟随。常速每 3 分钟一个昼夜，每 20 秒结算一个月。二倍和四倍速加快城务、运输和施工，居民作息和天色保持常速。</p>'+
    '<p>居民满 16 岁才可应聘。岗位优先留给原班人马，缺人时先找手艺相合的邻居。其他成人自营做活，孩子有学堂就去读书。茶肆、曲池、桃园和临街的景观都能吸引街坊。</p>'+
    '<h3>坊间与朝廷</h3><p>坊间来信有三个月答复期。人丁税逐月记账，腊月末一次征收。点岁报选择发给每人的岁钱。每年正月朝廷下达新考题，腊月末根据达成情况奖惩。</p>'+
    '<h3>沿街经营</h3><p>点道路或按 R，选路面和纹饰，拖动铺路连接官署，过河自动架桥。选「刷旧路」可免费换装。红色叹号表示没有通路。点击已建建筑可查看加成、升级或免费迁移。</p>'+
@@ -200,7 +205,8 @@ function show(type,extra){
    '<h3>工坊与皮肤</h3><p>在农工栏建桑园和织坊，或建陶土场和瓷窑。选择商行自动售货，或在工坊囤货，等商队前来收购。缺工时调整行业优先级。木材和陶土不够时，可在工坊切换优先生产的货物。点击下方皮肤设定新建筑外观，已建建筑可以单独换装。</p>'+
    '<h3>选择建筑</h3><p>点分类查看全部建筑，按 B 查看图鉴，按 / 搜索。点图看详情，点价格直接选用。先点空地可预览建成后的变化，再点「在此建造」。屋顶遮挡时按 G 打开网格，按格子选地。</p>'+
    '<h3>快速营建</h3><p>点已建的建筑，选「照样再建」可沿用外观再建一座。下方保留最近选用的六种建筑。升级需要另付铜钱。</p>'+
-   '<h3>采集与营建</h3><p>点上方木材与石料进入建材库。点击亮格砍树或开山，或向商队买卖材料。领取第二道赏钱后可造伐木场和石料厂，每月自动补货。石料厂靠山更高产。</p>'+
+   '<h3>工地与车队</h3><p>选址先付铜钱，木石备齐才发车。车夫从官署、货栈或料场提货，送到工地后营造工夯土、立柱、铺瓦。点工地、工单或「营造」查看进度，跟随正在接活的街坊。夜间歇工，天亮续做，水上要先架桥。工单可撤销，铺路与迁移即时完成。</p>'+
+   '<h3>采集与营建</h3><p>点上方木材与石料进入建材库。点击亮格砍树或开山，或向商队买卖材料。领取第二道赏钱后可造伐木场和石料厂，每月派一批工人采集，车夫送回才入库。石料厂靠山更高产。</p>'+
    '<h3>家庭和关系</h3><p>点户籍里的关系网查看恋人、配偶、父母、孩子和朋友。点城中家事查看婚讯、添丁、疾病与离世。病人会在家休养，医馆可以缩短病程。年满 65 岁会告老。</p>'+
    '<h3>地形与街坊</h3><p>从设置或舆图进入「山河种子」，可预览新地形。把完整种子码发给朋友就能重现同一张地图。山峰不可营建，山麓利采铁种药，林地利伐木养蜂，湖岸利捕鱼行舟。点击左上角时辰查看大家想去的地方。去户籍看个人的想法、钱袋和熟人。</p>'+
    '<h3>新城经营</h3><p>点舆图可修通官道、开发远郊。在城务调整税率、查看民心。秋季增产，冬季减产，营造司可疏浚御河抵御冬荒。</p>'+
@@ -223,11 +229,12 @@ function finish(initial=false){
  stats=calculate();if(initial)initHouseholds();else settleHousing();rebuild();refresh();save()
 }
 function changeCity(s){
+ activeSite=markedOrder=watchOrder=null;crewTasks.clear();orderHits=[];tileset.clear();viewKey='';
  city=modernize(s);lifeMap=null;fx=[];focus=null;directory=null;markedHouse=null;markedView=null;roadTarget=null;closeMenu();zoomBy(0);choose(null);finish(true);setSpeed(1);if(city.tutor&&!city.tutor.seen)show('welcome')
 }
 function action(a){
  if(/^density[0-2]$/.test(a)){prefs.density=+a.slice(-1);save();show('settings');return}
- if(materialAction(a)||kinAction(a)||worldAction(a)||trainingAction(a)||mentorAction(a)||dayAction(a)||pavingAction(a)||viewAction(a)||civicAction(a)||pickerAction(a)||councilAction(a)||panelAction(a))return;
+ if(siteAction(a)||materialAction(a)||kinAction(a)||worldAction(a)||trainingAction(a)||mentorAction(a)||dayAction(a)||pavingAction(a)||viewAction(a)||civicAction(a)||pickerAction(a)||councilAction(a)||panelAction(a))return;
  if(['industry','gates','styles','skinOne','settings','ledger','guide','trade','logs','quests','festival'].includes(a)){show(a);return}
  switch(a){
   case 'hold':{ 
@@ -268,9 +275,9 @@ function action(a){
    if(city.quest===goals().length)show('win');break
   }
   case 'upgrade':{
-   const cost=upgradeFee(focus);
-   if(city.coin<cost||focus.lv>=3||!spendMaterials(focus.t,focus.lv))break;
-   city.coin-=cost;focus.lv++;closeMenu();finish();if(stats.live.has(key(focus.x,focus.y)))nextLesson(3);burst(focus.x,focus.y,label(focus.t)+'升至'+chinese(focus.lv)+'级');break
+   const j=commission(focus.t,focus.x,focus.y,focus);
+   if(j){closeMenu();announceSite(j)}
+   break
   }
   case 'move':closeMenu();choose(focus.t,focus);break;
   case 'removeOne':show('demolish');break;

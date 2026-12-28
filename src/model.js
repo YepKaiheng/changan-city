@@ -77,6 +77,7 @@ function tickCity(dt,rate){
  if(townDay()!==prevDay&&typeof syncRoutines==='function')settleDay();
  city.part+=dt*rate;
  if(city.part>=DURATION){city.part-=DURATION;advance()}
+ tickSites(dt*rate)
 }
 let writable=true;
 function loadFile(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
@@ -92,7 +93,7 @@ function valid(s){
   if(!(b.t==='road'?validRoad(b.skin??0):[0,1,2,3,4,5].includes(b.skin??0))||typeof(b.closed??false)!=='boolean')return false;
   if(b.t==='hall'&&!(b.x>=-1&&b.x<=0&&b.y>=-1&&b.y<=0))return false;
  }
- return ['-1,-1','0,-1','-1,0','0,0'].every(k=>s.cells[k]?.t==='hall');
+ return siteValid(s)&&['-1,-1','0,-1','-1,0','0,0'].every(k=>s.cells[k]?.t==='hall');
 }
 let saved=loadFile(SAVE),city=valid(saved)?modernize(saved):newCity();
 let prefs={sound:false,grid:false,...loadFile(PREFS)};
@@ -218,6 +219,7 @@ function advance(){
 }
 function problem(t,x,y,move=null){
  if(!inTown(x,y))return '请在城墙内营建';
+ if(orderHere(x,y))return '此处已有工单，请点工地查看';
  if(t==='remove'){
   if(!at(x,y))return '这里没有建筑';
   return kind(x,y)==='hall'?'官署不可拆除':'';
@@ -226,10 +228,9 @@ function problem(t,x,y,move=null){
  if(landAt(x,y)===PEAK)return '山峰不可营建，请沿山麓绕行';
  if(river(x,y)&&t!=='road')return '水面只能架桥';
  if(shore(t)&&!riverbank(x,y))return label(t)+'需紧邻河岸或湖岸';
- if(!move&&t==='grand'&&(!builtProject(4)||stats.hasGrand))return '完成宫城营造后限建一座大明宫';
+ if(!move&&t==='grand'&&(!builtProject(4)||stats.hasGrand||city.sites.some(j=>j.t==='grand')))return '完成宫城营造后限建一座大明宫';
  if(!move&&city.quest<requirement(t))return '请先完成营建目标';
  if(!move&&city.coin<fee(t,x,y))return '铜钱不足';
- if(!move&&t!=='road')return buildNeeds(t).why;
  return '';
 }
 function linked(t,x,y){

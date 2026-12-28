@@ -51,14 +51,14 @@ function findPeople(){
  for(const h of directory.rows){
   for(let j=0;j<h[1];j++){
    const p=resident(personId(h,j));
-   if(!q||[p.name,p.trade,p.origin,String(h[2]),lifeMap.people.get(p.id)?.role||'',h[2]?label(lifeMap.people.get(p.id).work.t):''].some(v=>v.includes(q)))matches.push(p);
+   if(!q||[p.name,p.trade,p.origin,String(h[2]),lifeMap.people.get(p.id)?.role||'',taskOf(p.id)?jobRole(taskOf(p.id)):'',h[2]?label(lifeMap.people.get(p.id).work.t):''].some(v=>v.includes(q)))matches.push(p);
   }
   if(matches.length>directory.amount)break
  }
  $('#matchesPeople').innerHTML=matches.slice(0,directory.amount).map(p=>{
   const h=p.h,w=personalWish(p);
   return '<button data-do="readPerson'+p.id+'" class="personRow">'+face(p)+
-   '<span><b>'+p.name+'</b><small>'+(lifeMap.people.get(p.id)?.role||p.trade)+' · '+(h[2]?h[2]+' 号':h[1]+' 人同行')+'</small></span><i>'+
+   '<span><b>'+p.name+'</b><small>'+((taskOf(p.id)?jobRole(taskOf(p.id)):lifeMap.people.get(p.id)?.role)||p.trade)+' · '+(h[2]?h[2]+' 号':h[1]+' 人同行')+'</small></span><i>'+
    (city.life.priority===h[0]?'优先':h[2]&&h[4]===city.month&&h[4]>h[3]?'新':w.ready&&!w.fulfilled?'愿':'')+'</i></button>'
  }).join('')+(matches.length>directory.amount?button('morePeople','查看更多','light'):'');
  if(!matches.length){
