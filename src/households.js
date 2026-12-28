@@ -45,6 +45,20 @@ function civicValid(s){
   ids.set(h[0],h[1]);if(h[2])n+=h[1]
  }
  const known=id=>nat(id)&&id%4<ids.get(Math.floor(id/4));
+ if(l.minds!==undefined){
+  if(!Array.isArray(l.minds)||l.minds.length>l.families.length*4)return false;
+  const seen=new Set();
+  for(const a of l.minds){
+   if(!Array.isArray(a)||a.length!==15||!a.every(nat)||!known(a[0])||seen.has(a[0])||
+    [1,2,3,4,7].some(i=>a[i]>100)||a[5]>=pleasures.length||a[6]&&!known(a[6])||
+    [9,10,13,14].some(i=>a[i]>14641)||!a[11]||a[11]>=pleasures.length||a[12]>11)return false;
+   seen.add(a[0])
+  }
+ }
+ if(l.yesterday!==undefined){
+  const y=l.yesterday;
+  if(!y||![y.visits,y.pairs,y.traded,y.income,y.mood].every(nat)||y.mood>100||y.income!==Math.floor(y.traded/5))return false
+ }
  if(l.posts!==undefined&&(!Array.isArray(l.posts)||l.posts.length>s.pop||
     !l.posts.every(a=>Array.isArray(a)&&a.length===2&&known(a[0])&&nat(a[1])&&a[1]>0&&a[1]<=14641)))return false;
  if(n!==s.pop||!l.memories.every(m=>Array.isArray(m)&&m.length===4&&m.every(nat)&&known(m[0])&&m[1]<incidents.length&&m[2]<2))return false;

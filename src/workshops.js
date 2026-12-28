@@ -1,7 +1,5 @@
 // 城市边界与四座城门，坐标指向门内最后一格道路
 const LOW=-59,HIGH=61,canals=[-33,5,39];
-const river=x=>canals.some(v=>x===v||x===v+1);
-const riverbank=x=>canals.some(v=>x===v-1||x===v+2);
 const region=(x,y)=>x<-20?1:x>21?2:y<-20?3:y>21?4:0;
 const regionNames=['皇城平原','西陲矿岭','东郊花甸','北山林场','南泽水乡'];
 const gates=[['明德门',1,HIGH],['开远门',LOW,1],['春明门',HIGH,1],['玄武门',1,LOW]];

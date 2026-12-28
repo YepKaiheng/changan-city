@@ -19,7 +19,8 @@ function place(x,y){
   focus=at(x,y);
   if(focus)show('building');
   else if(!inTown(x,y))toast('请在城墙内营建');
-  else if(river(x))openRoad();
+  else if(river(x,y))openRoad();
+  else if(landAt(x,y)===PEAK)toast(landInfo[PEAK]);
   else openPicker(-1,[x,y]);
   return
  }
@@ -106,6 +107,10 @@ canvas.addEventListener('pointermove',e=>{
   canvas.style.cursor='pointer'
  }else{
   canvas.style.cursor='';hideTip();
+  if(!mode&&inTown(i,j)){
+   const v=landAt(i,j);
+   if(v||riverbank(i,j))tip('<b>'+plotName(i,j)+'</b>'+(riverbank(i,j)&&bankName(i,j)==='湖岸'?landInfo[LAKE]:landInfo[v]),x,y)
+  }
   if(mode&&inTown(i,j)){
    const error=aimProblem(mode,i,j,relocate);
    if(error)tip('<span class="bad">'+error+'</span>',x,y);
@@ -176,6 +181,7 @@ function boot(){
  iconsInit();resize();rebuild();initUI();
  if(width<715||height<570)$('#mission').classList.add('folded');
  if(city.tutor&&!city.tutor.seen)show('welcome');
+ else if(!city.land&&!prefs.landNotice){prefs.landNotice=true;toast('已保留旧城河道 · 点设置里的「山河种子」体验新地形')}
  save();if(!writable)toast('当前浏览器无法自动保存，可在设置中导出存档。','warn');
 }
 let last=performance.now(),repaint=0;

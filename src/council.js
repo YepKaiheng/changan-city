@@ -18,7 +18,7 @@ function policyPanel(){
  const s=stats;
  return '<h3>民心 '+s.mood+' / 100</h3>'+group(row('每月人丁税',val('coin',s.tax+' 文')),row('医疗、巡守与便民覆盖','+'+s.report.coverage+' 民心'),row('民心对迁入上限的影响',signed(s.report.shift)+' 人'),row('当前迁入上限',s.migration+' 人/月'))+
  '<p>每人每月记税 1、2 或 3 文，腊月末统一入库。轻徭使民心增加 14，重税减少 20。民心达到 65 或 80，迁入上限分别提高 1 人或 3 人。低于 40 时减少 2 人。</p>'+
- row('岁钱与坊间事件',signed(civicMood())+' 民心')+actions(button('yearbook','岁末发钱 · 每人 '+city.life.gift+' 文','light'))+
+ row('岁钱与坊间事件',signed(civicMood())+' 民心')+row('昨日街坊心情',signed(s.report.neighbourMood)+' 民心')+actions(button('day','查看街坊心声','light'))+actions(button('yearbook','岁末发钱 · 每人 '+city.life.gift+' 文','light'))+
  actions(...policies.map((t,i)=>button('tax'+i,t,i===city.policy?'selected':'light')))+
  '<h3>时令与民生</h3>'+group(row(seasonName()+'季粮食产量系数',s.report.seasonRate+'%'),row('御河疏浚',builtProject(0)?'产量 +10%':'未竣工'),row('每月居民口粮',s.report.residents+' 石'),row('店铺与粥棚用粮',s.report.feeding+' 石'))+
  '<p>秋收增加两成，冬季减产两成。建医馆、望楼、浴堂、武候铺覆盖住宅，或搭粥棚、办灯会都能提高民心。缺粮会减少 30 点民心。</p>'+
@@ -37,13 +37,13 @@ function mainRoad(i){
 function roadPlan(){
  const [name]=gates[highway],{cells,cost,blocker}=mainRoad(highway);
  return '<h3>修通'+name+'官道</h3><p>沿官署前的主街直达城门，保留已经铺好的道路。水上架桥每格 45 文，陆路每格 10 文。</p>'+
- group(row('新铺路面',roadName(city.paving)),row('新铺格数',cells.length+' 格'),row('其中桥面',cells.filter(([x])=>river(x)).length+' 格'),row('总费用',val('coin',cost+' 文')),row('现有铜钱',val('coin',num(city.coin)+' 文')))+
+ group(row('新铺路面',roadName(city.paving)),row('新铺格数',cells.length+' 格'),row('其中桥面',cells.filter(([x,y])=>river(x,y)).length+' 格'),row('总费用',val('coin',cost+' 文')),row('现有铜钱',val('coin',num(city.coin)+' 文')))+
  (blocker?'<p class="bad">路上有'+label(blocker.t)+'。可迁移后再修，或自己铺路绕开。</p>'+actions(button('obstacle','前往查看')):
  actions(button('gates','返回','light'),button('roadBuy',cost>city.coin?'铜钱不足':'确认修通','',cost>city.coin||!cells.length)))
 }
 function travelPanel(){
  return '<h3>长安城 · 121 × 121 格</h3><canvas id="survey" width="520" height="270" title="点选目的地"></canvas>'+
- '<p>点击地图即可前往。每座驿站从每条连通的官道获得 18 文月收。</p>'+
+ terrainOverview()+'<p>点击地图即可前往。每座驿站从每条连通的官道获得 18 文月收。</p>'+
  gates.map(([name],i)=>'<div class="gateRow"><b>'+name+'</b><span class="'+(stats.links[i]?'good':'bad')+'">'+(stats.links[i]?'已通':'未通')+'</span>'+button('jump'+i,'前往','light')+(stats.links[i]?'':button('route'+i,'修官道'))+'</div>').join('')+
  '<h3>五地物产</h3>'+estate.map(([name,,,info],i)=>'<button class="regionLink" data-do="area'+i+'"><b>'+name+'</b> '+info+' ›</button>').join('')+
  actions(button('centerMap','回到官署'),button('lay','手动铺路','light'))

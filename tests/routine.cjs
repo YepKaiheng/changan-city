@@ -1,6 +1,6 @@
 // node tests/routine.cjs — 使用独立内存城池，不会访问浏览器存档。
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const scripts=['expansion','scenes','chapters','workshops','households','court','model','people','routine','lights'];
+const scripts=['expansion','scenes','chapters','workshops','households','court','terrain','minds','model','people','routine','lights'];
 const code=scripts.map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n');
 vm.runInNewContext(code+'\n('+tests.toString()+')()',{assert:require('node:assert/strict'),console,toast(){},refresh(){},structuredClone});
 function tests(){
@@ -71,7 +71,7 @@ function tests(){
  assert(all.some(a=>a.child));assert(all.filter(a=>a.child).every(a=>a.work.t==='school'));
  assert(all.some(a=>a.out?.t==='tea'));assert(all.some(a=>a.out?.t==='park'));
  const riverWork=all.find(a=>a.job===at(7,0));assert(riverWork);
- assert(itinerary(riverWork).some(q=>q.route?.some(b=>river(b.x))));
+ assert(itinerary(riverWork).some(q=>q.route?.some(b=>river(b.x,b.y))));
  assert(all.some(a=>itinerary(a).some(q=>q.kind==='play'&&q.start<14)));
  assert.equal(townHour(),7.5);const first=townDay();city.part=19.999;
  const prevHour=townHour();city.month++;city.part=0;

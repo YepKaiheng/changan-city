@@ -68,7 +68,7 @@ function drawSurvey(){
  pen.fillStyle='#254b49';pen.fillRect(0,0,520,270);
  const dotAt=(x,y,c,r=2)=>{pen.fillStyle=c;pen.fillRect(260+(x-y)*2-r,133+x+y-Math.floor(r/2),r*2,r+1)};
  for(let y=LOW-1;y<=HIGH+1;y++)for(let x=LOW-1;x<=HIGH+1;x++)
-  dotAt(x,y,!inTown(x,y)?'#f2d896':river(x)?'#4ebfdc':['#9eb858','#c89858','#cb8c89','#538858','#80b593'][region(x,y)]);
+  dotAt(x,y,!inTown(x,y)?'#f2d896':landColor(landAt(x,y),x,y));
  for(let b of Object.values(city.cells))dotAt(b.x,b.y,!stats.live.has(key(b.x,b.y))?'#e93823':b.t==='road'?'#ffebc1':b.t==='hall'?'#ffd142':'#91462f',b.t==='road'?2:3);
  gates.forEach(([,x,y],i)=>dotAt(x,y,stats.links[i]?'#7bffb5':'#71313b',7));
  atlasDirty=false

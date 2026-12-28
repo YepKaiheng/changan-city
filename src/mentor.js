@@ -18,7 +18,7 @@ function welcomePanel(){
  return '<div class="welcomeArt"><img alt="长安街市" src="'+streetPreview(7)+'">'+pic('hall')+'</div>'+
  '<h3>来当一天长安城的父母官</h3><p>先安家、铺路、种粮，再跟一位街坊出门。接着亲手回一封急信，做一次买卖，定下全城的岁钱。</p>'+
  group(row('实操进度',g.step+' / '+lessons.length),row('街坊',city.pop+' 人 · '+register.inside.length+' 户'),row('已开放图鉴',library.filter(t=>!locked(t)).length+' / 90'))+
- '<p>指引会在你的城里进行，钱粮和事件都算数。可随时暂停，点左下角「？」回来继续。</p>'+
+ actions(button('world','山河种子 · '+landName(city.land)+' · 换地图','light'))+
  actions(button('beginLessons',g.step===10?'重温指引':g.step?'继续指引':'跟着学','selected'),button('laterLessons','自己探索','light'))+
  (g.step>0&&g.step<10?actions(button('skipStep','跳过当前一步','light')):'')
 }
@@ -58,7 +58,7 @@ function suggestPlot(t,center=true){
  const choices=[];
  for(const b of stats.roads)for(const [dx,dy] of around){
   const x=b.x+dx,y=b.y+dy;
-  if(!inTown(x,y)||at(x,y)||river(x))continue;
+  if(!inTown(x,y)||at(x,y)||river(x,y)||landAt(x,y)===PEAK)continue;
   const d=Math.abs(x)+Math.abs(y);
   const nearWell=t==='field'&&stats.active.some(q=>q.t==='well'&&Math.max(Math.abs(x-q.x),Math.abs(y-q.y))<=2);
   choices.push({x,y,score:d+(nearWell?-7:0)+(x<0?1:0)+(y<0?2:0)})

@@ -35,7 +35,7 @@ const season=()=>Math.floor(city.month%12/3);
 const seasonName=()=>['春','夏','秋','冬'][season()];
 const monthText=()=>dateText()+' · '+months[city.month%12];
 const seedCell=(t,x,y,lv=1)=>({t,x,y,lv});
-function newCity(){
+function newCity(land=newLand()){
  const cells={},put=(...a)=>{let b=seedCell(...a);cells[key(b.x,b.y)]=b};
  for(let x=LOW;x<=8;x++)put('road',x,1);
  for(let y=-8;y<=7;y++)put('road',1,y);
@@ -49,7 +49,7 @@ function newCity(){
  ['well',0,2],['market',2,0],['field',3,2],['field',4,2],
  ['market',-4,-2],['field',-5,-4],['inn',0,-4]
  ])put(...a);
- return modernize({v:1,gradual:true,tutor:newGuide(),cells,month:2,part:0,coin:1280,rice:360,pop:32,quest:0,orders:0,lastOrder:-1,festival:0,
+ return modernize({v:1,land,gradual:true,tutor:newGuide(),cells,month:2,part:0,coin:1280,rice:360,pop:32,quest:0,orders:0,lastOrder:-1,festival:0,
   logs:[['三月','春风入长安，沿街修建两座民居，迎接新住户。']]});
 }
 const SAVE='changan-v1-town', PREFS='changan-v1-settings', DURATION=20;
@@ -72,21 +72,23 @@ function legacySunTime(s){
 const townHour=()=>convertSunTime(city.sunTime%sunCycle,sunTimes,sunHours)%24;
 const townDay=()=>Math.floor(city.sunTime/sunCycle);
 function tickCity(dt,rate){
+ const prevDay=townDay();
  city.sunTime+=dt*Math.min(1,rate);
+ if(townDay()!==prevDay&&typeof syncRoutines==='function')settleDay();
  city.part+=dt*rate;
  if(city.part>=DURATION){city.part-=DURATION;advance()}
 }
 let writable=true;
 function loadFile(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
 function valid(s){
- if(!s||s.v!==1||typeof s.cells!=='object'||!s.cells||!Array.isArray(s.logs)||!civicValid(s))return false;
+ if(!s||s.v!==1||!landValid(s.land)||typeof s.cells!=='object'||!s.cells||!Array.isArray(s.logs)||!civicValid(s))return false;
  if(s.festival!==undefined&&![0,1,2,3].includes(s.festival))return false;
  if(s.sunTime!==undefined&&(!Number.isFinite(s.sunTime)||s.sunTime<0||s.sunTime>Number.MAX_SAFE_INTEGER))return false;
  if(!['coin','rice','month','pop','quest','orders','lastOrder'].every(n=>Number.isSafeInteger(s[n])&&s[n]>=(n==='lastOrder'?-1:0))||!Number.isFinite(s.part)||!(s.part>=0&&s.part<DURATION)||s.quest>12||!extensionValid(s)||!guideValid(s))return false;
  if(!s.logs.every(l=>Array.isArray(l)&&l.length===2&&l.every(x=>typeof x==='string')))return false;
  for(let [k,b] of Object.entries(s.cells)){
   if(!b||!Number.isInteger(b.x)||!Number.isInteger(b.y)||!inTown(b.x,b.y)||key(b.x,b.y)!==k||![1,2,3].includes(b.lv))return false;
-  if(!builtTypes.includes(b.t)&&b.t!=='hall'||river(b.x,b.y)&&b.t!=='road'||shore(b.t)&&!riverbank(b.x))return false;
+  if(!builtTypes.includes(b.t)&&b.t!=='hall'||!fitsLand(b,s.land))return false;
   if(!(b.t==='road'?validRoad(b.skin??0):[0,1,2,3,4,5].includes(b.skin??0))||typeof(b.closed??false)!=='boolean')return false;
   if(b.t==='hall'&&!(b.x>=-1&&b.x<=0&&b.y>=-1&&b.y<=0))return false;
  }
@@ -148,7 +150,7 @@ function calculate(plan=null){
    case 'park':r.coin=-5;if(near.tea||near.inn){r.rich+=9;r.bonus='游园 +9 繁荣'}break;
    case 'arch':{const n=Math.min(4,(near.market||0)+(near.tea||0))*4;r.rich+=n;if(n)r.bonus='市井 +'+n+' 繁荣';break}
    case 'mulberry':r.raw=near.well?6:4;if(near.well)r.bonus='灌溉 +2 生丝';break;
-   case 'pit':r.raw=riverbank(x)?8:5;if(r.raw===8)r.bonus='临河 +3 陶土';break;
+   case 'pit':r.raw=riverbank(x,y)?8:5;if(r.raw===8)r.bonus='临河 +3 陶土';break;
    case 'weaver':r.limit=near.mulberry?3:2;if(near.mulberry)r.bonus='桑织联营 · 产能 +1';break;
    case 'kiln':r.limit=near.pit?3:2;if(near.pit)r.bonus='就地取材 · 产能 +1';break;
    case 'warehouse':r.coin=-5;break;
@@ -164,6 +166,7 @@ function calculate(plan=null){
    case 'tower':r.coin=-12;if(near.garden){r.rich+=20;r.bonus='禅境 +20 繁荣'}break;
   }
   if(newTypes[t]){r.gates=labor.gateCount;expandYield(b,r,near,funds)}
+  landYield(b,r);
   if(isHome(t)){
    homes++;
    if(near.clinic)healthy++;
@@ -220,8 +223,9 @@ function problem(t,x,y,move=null){
   return kind(x,y)==='hall'?'官署不可拆除':'';
  }
  if(at(x,y))return '此地已有建筑';
+ if(landAt(x,y)===PEAK)return '山峰不可营建，请沿山麓绕行';
  if(river(x,y)&&t!=='road')return '水面只能架桥';
- if(shore(t)&&!riverbank(x))return label(t)+'需紧邻河岸';
+ if(shore(t)&&!riverbank(x,y))return label(t)+'需紧邻河岸或湖岸';
  if(!move&&t==='grand'&&(!builtProject(4)||stats.hasGrand))return '完成宫城营造后限建一座大明宫';
  if(!move&&city.quest<requirement(t))return '请先完成营建目标';
  if(!move&&city.coin<fee(t,x,y))return '铜钱不足';

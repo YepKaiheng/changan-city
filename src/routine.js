@@ -18,18 +18,21 @@ const matchesCraft=[
  ['paper','print'],['field','paddy','mill'],['weaver','market'],['lantern','jeweler'],['caravan','bazaar','exchange','market'],
  ['orchard','veg','teaFarm','mulberry'],['foodstall','tavern','inn'],['bank','exchange','post']
 ];
-const outings={tea:'喝茶',park:'游园',garden:'赏桃',plum:'赏梅',gazebo:'纳凉',lotus:'赏荷',goTable:'下棋',
- swing:'荡秋千',bamboo:'听风',crane:'看鹤',library:'看书',gallery:'看画',stage:'看戏',opera:'听曲',
- tavern:'小酌',foodstall:'吃馄饨',market:'逛集',lantern:'赏灯',vine:'赏花',peony:'赏花',pennants:'许愿',chime:'听铃'};
-const diversions=Object.keys(outings);
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 let lifeMap;
+function journeyScore(a,b){
+ const direct=distance(a,b);
+ if(direct>36)return direct+38;
+ const roads=walkLength(a,b);
+ return Number.isFinite(roads)?roads:direct+38
+}
 function nearestSite(t,from,skip){
  const list=lifeMap.sites.get(t);
  if(!list)return null;
  let best=null,d=Infinity;
  for(const b of list)if(b!==skip){
-  const n=distance(b,from);
+  if(distance(b,from)>=d)continue;
+  const n=journeyScore(from,b);
   if(n<d){best=b;d=n}
  }
  return best
@@ -54,7 +57,8 @@ function arrangeJobs(){
    let best=null,d=Infinity;
    for(const a of pool){
     if(skilled&&!matchesCraft[a.skill].includes(post.b.t))continue;
-    const n=distance(a.home,post.b);
+    if(distance(a.home,post.b)>=d)continue;
+    const n=journeyScore(post.b,a.home);
     if(n<d){best=a;d=n;if(d<=1)break}
    }
    if(!best)break;
@@ -67,29 +71,16 @@ function arrangeJobs(){
   if(a.job){a.work=a.job;continue}
   a.slot=a.roll%3;
   if(a.child){
-   a.work=nearestSite('school',a.home)||nearestSite('academy',a.home)||a.home;
+   a.work=[nearestSite('school',a.home),nearestSite('academy',a.home)].filter(Boolean).sort((a1,a2)=>journeyScore(a.home,a1)-journeyScore(a.home,a2))[0]||a.home;
    a.role=a.work===a.home?'在家读书':'学童'
   }else{
    // 自营手艺人白天出摊、采办或交货，不重复占用商铺编制。
    a.role=vocations[a.skill][0];
    const types=[wishes[a.skill][0],...matchesCraft[a.skill],'market','bazaar','post'];
-   a.work=types.map(t=>nearestSite(t,a.home)).find(Boolean)||a.home
+   for(const t of new Set(types)){a.work=nearestSite(t,a.home);if(a.work)break}
+   a.work??=a.home
   }
  }
-}
-function planOuting(a,day){
- const salt=mix32(a.roll+day*271),from=a.work;
- let best=null,score=Infinity;
- for(const t of diversions){
-  if(a.child&&t==='tavern')continue;
-  const b=nearestSite(t,from,from);
-  if(!b)continue;
-  const park=['park','garden','lotus','swing','crane','gazebo','goTable'].includes(t);
-  const weight=(t==='tea'||t==='park'?5:t==='market'?-4:0)+(a.child&&park?5:0)+(city.festival&&t==='lantern'?8:0);
-  const cost=distance(from,b)*.7+distance(a.home,b)*.3+mix32(salt+doorOf(b))%13-weight;
-  if(cost<score){score=cost;best=b}
- }
- return best
 }
 function doorRoad(b){
  for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]){
@@ -102,7 +93,7 @@ function syncRoutines(){
  if(lifeMap?.stats===stats&&lifeMap.day===day&&lifeMap.city===city)return;
  const old=lifeMap;
  const map=lifeMap={city,day,stats,people:new Map(),posts:new Map(),sites:new Map(),doors:new Map(),paths:new Map(),
-  nodes:new Map(),neighbors:new Map(),routes:0};
+  distances:new Map(),nodes:new Map(),neighbors:new Map(),routes:0};
  for(const road of stats.roads)map.nodes.set(doorOf(road),road);
  for(const b of Object.values(city.cells))if(b.t==='hall')map.nodes.set(doorOf(b),b);
  for(const [i,b] of map.nodes){
@@ -122,13 +113,8 @@ function syncRoutines(){
   map.sites.get(b.t).push(b);
   if(jobs[b.t])map.posts.set(doorOf(b),{b,size:jobs[b.t][1],crew:[]})
  }
- arrangeJobs();
+ arrangeJobs();planResidents(day);
  for(const a of map.people.values()){
-  a.out=planOuting(a,day);
-  if(a.job&&mix32(day+a.roll)%5<3){
-   const stops=['foodstall','soup','tea','market','tavern'].map(t=>nearestSite(t,a.work,a.work)).filter(b=>b&&distance(b,a.work)<=6);
-   a.lunch=stops[0]
-  }
   const prev=old?.city===city&&old.day===day&&old.people.get(a.id);
   if(prev&&prev.child===a.child&&prev.job===a.job&&prev.work===a.work&&prev.home===a.home&&prev.out===a.out&&prev.lunch===a.lunch&&old.stats.roads.length===stats.roads.length&&
     prev.plan&&prev.plan.every(s=>!s.route||s.route.every(b=>at(b.x,b.y)===b)))a.plan=prev.plan

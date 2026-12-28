@@ -28,7 +28,7 @@ function catalogue(){
  if(site){
   const connected=linked('home',...site);
   location='<div class="plotLine">'+(connected?'<b class="good">已通路</b>':'<b class="bad">未通路 · 可布景</b>')+
-   (riverbank(site[0])?' · 河岸':'')+'<button data-do="freePick">换个位置</button></div>'
+   ' · '+plotName(...site)+'<button data-do="freePick">换个位置</button></div>'
  }
  return '<div class="catalogue"><div class="plans">'+
   '<div class="pickerTools"><label class="findPlan"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 1H9V2H11V4H12V9H11V10H12V11H13V12H14V13H15V15H12V14H11V13H10V12H9V11H3V10H1V8H0V4H1V2H3ZM3 4H2V8H4V9H8V8H10V4H8V3H4V4Z"/></svg>'+
@@ -75,6 +75,7 @@ function siteEstimate(t){
   if(delta)effects.push(name+' '+signed(delta))
  }
  if(r?.detail)effects.unshift(r.detail);
+ if(r?.landBoost)effects.unshift(r.landBoost);
  for(const i of forecast.views.sets.keys())if(!stats.views.sets.has(i))effects.unshift(city.found.includes(i)?'重现「'+wonders[i][0]+'」':'似有一处新胜景');
  let html=!r?'<div class="bad">缺少人手，建成后暂时停工</div>':
   '<div class="forecast">预计　'+effects.join('　')+'</div>';

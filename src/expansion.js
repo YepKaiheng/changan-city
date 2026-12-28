@@ -97,7 +97,7 @@ function expandYield(b,r,n,funds){
   case 'cabin':r.beds=n.veg||n.orchard?9:6;break;
   case 'terrace':r.beds=n.bath?22:16;r.coin=-4;break;
   case 'court':r.beds=20;r.coin=-6;if(n.plum||n.park)r.rich+=9;break;
-  case 'paddy':r.rice=15+(riverbank(x)||n.well?12:0)+(d===4?8:0);break;
+  case 'paddy':r.rice=15+(riverbank(x,y)||n.well?12:0)+(d===4?8:0);break;
   case 'fish':r.rice=d===4?34:24;break;
   case 'orchard':r.rice=12+(n.apiary?8:0)+(s===2?10:0);break;
   case 'range':r.rice=d===1?30:21;if(n.caravan)r.coin=16;break;
@@ -111,7 +111,7 @@ function expandYield(b,r,n,funds){
   case 'herb':r.raw=d===3||n.well?8:5;r.material=8;break;
   case 'teaFarm':r.raw=d===2||s===0?10:6;r.material=10;break;
   case 'apiary':r.raw=d===2||n.orchard?5:3;r.material=14;break;
-  case 'paper':r.limit=riverbank(x)?5:3;break;
+  case 'paper':r.limit=riverbank(x,y)?5:3;break;
   case 'print':r.limit=n.academy?3:2;break;
   case 'smith':r.limit=n.mine?3:2;break;
   case 'tonic':r.limit=n.clinic?3:2;break;
@@ -190,10 +190,11 @@ function cityReport(a){
  const harvest=Math.floor(grain*(seasonRate+(builtProject(0)?10:0))/100);
  const coverage=homes?Math.floor((amenities+healthy+protectedHomes)*9/homes):0;
  const deficit=city.rice+harvest<residents+feeding;
- const mood=clamp(54+civicMood()+a.wonderMood+coverage+Math.min(3,counts.soup||0)*4+[14,0,-20][city.policy]+(city.festival?10:0)+(builtProject(2)?10:0)+(counts.grand?12:0)-(deficit?30:0),0,100);
+ const neighbourMood=clamp(Math.round(((city.life?.yesterday?.mood??55)-55)/6),-6,6);
+ const mood=clamp(54+neighbourMood+civicMood()+a.wonderMood+coverage+Math.min(3,counts.soup||0)*4+[14,0,-20][city.policy]+(city.festival?10:0)+(builtProject(2)?10:0)+(counts.grand?12:0)-(deficit?30:0),0,100);
  const shift=mood<40?-2:mood>=80?3:mood>=65?1:0;
  const extra=2*(counts.academy||0)+(builtProject(1)?3:0)+(counts.grand?5:0);
- return {mood,tax,residents,feeding,coverage,shift,extra,food:residents+feeding,harvest,seasonRate,business:Math.floor(trade*(builtProject(3)?1.15:1))}
+ return {mood,neighbourMood,tax,residents,feeding,coverage,shift,extra,food:residents+feeding,harvest,seasonRate,business:Math.floor(trade*(builtProject(3)?1.15:1))}
 }
 function longGoals(){
  return [

@@ -1,6 +1,6 @@
 // node tests/civic.cjs — 使用独立内存城池，不会访问浏览器存档。
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const scripts=['expansion','scenes','chapters','workshops','households','court','model','people'];
+const scripts=['expansion','scenes','chapters','workshops','households','court','terrain','minds','model','people'];
 const code=scripts.map(n=>fs.readFileSync(path.join(__dirname,'../src',n+'.js'),'utf8')).join('\n');
 vm.runInNewContext(code+'\n('+tests.toString()+')()',{assert:require('node:assert/strict'),console,toast(){},refresh(){},structuredClone});
 function tests(){

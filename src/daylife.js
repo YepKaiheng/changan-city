@@ -60,11 +60,13 @@ function residentSchedule(p){
  const chips=plan.filter((q,i)=>i&&q.kind!=='walk'&&(q.kind!=='work'||q===firstWork)).map(q=>
   '<span class="'+(q===s?'now':'')+'"><b>'+hourStamp(q.start)+'</b>'+(q.kind==='home'?'归家':q.kind==='play'?(q.start<14?'午歇':outings[q.site.t]):q.site===a.home?a.child?'习字':'做活':label(q.site.t))+'</span>');
  return '<div class="schedule"><div><b>'+role+'</b><small>'+watchName(townHour())+' · '+s.text+'</small></div>'+
-  '<div class="daySteps">'+chips.join('')+'</div>'+actions(button('follow','跟随此人'),a.job||a.work!==a.home?button('office','查看'+label(a.work.t),'light'):'')+'</div>'
+  '<div class="daySteps">'+chips.join('')+'</div>'+thoughtPanel(a)+actions(button('follow','跟随此人'),a.job||a.work!==a.home?button('office','查看'+label(a.work.t),'light'):'')+'</div>'
 }
 function onSite(b){
  const post=lifeMap.posts.get(doorOf(b));
  let html='';
+ const seats=lifeMap.bookings.get(b)||0,breaks=lifeMap.meals.get(b)||0;
+ if(seats||breaks)html+=row('今日预约 · 午间 / 闲游',breaks+' 人 / '+seats+' 人')+row('每场席位',roomFor(b)+' 人');
  if(post)html+='<div class="residence">当值名册 · '+post.crew.length+' 人<div class="familyChips">'+post.crew.map(a=>chip(a.id)).join('')+'</div></div>';
  if(!outings[b.t]&&!['school','academy','soup'].includes(b.t))return html;
  const arrivals=[];
@@ -84,11 +86,15 @@ function dayPanel(){
    const heading={walk:'在路上',work:'做活与读书',play:'闲游',home:'在家歇息'}[k];
    return '<div class="streetRow"><div>'+heading+'<b>'+rows.length+' 人</b></div>'+
     '<div class="familyChips">'+rows.slice(0,4).map(a=>chip(a.id)).join('')+'</div></div>'
-  }).join('')+'</div><p>点击名字查看行程。一个昼夜 3 分钟，天亮和日落各 18 秒，深夜 12 秒。城务加速时天色照常变化。点「慢看」可放慢脚步。</p>'+
+  }).join('')+'</div>'+streetReport()+'<p>点击名字查看行程。一个昼夜 3 分钟，天亮和日落各 18 秒，深夜 12 秒。城务加速时天色照常变化。点「慢看」可放慢脚步。</p>'+
   actions(button('census','户籍'),button('watchSpeed',speed===.35?'恢复常速':'慢看','light'),button('guide','指南','light'))
 }
 function dayAction(a){
  if(a==='day'){show('day');return true}
+ if(a.startsWith('want-')){
+  const t=a.slice(5);
+  openPicker(categories.findIndex(([,items])=>items.includes(t)));inspectPlan(t);return true
+ }
  if(a==='follow'){nextLesson(4);trackPerson(selectedResident);return true}
  if(a==='office'){
   focus=lifeMap.people.get(selectedResident).work;show('building');return true
@@ -147,7 +153,7 @@ function gatherResidents(queue,visible,h){
    if(from.t==='hall'||to.t==='hall')return;
    const lane=a.roll%11-5;
    u+=lane;v+=lane*.28;
-   const bridge=canals.reduce((z,c)=>Math.max(z,clamp((1.5-Math.abs(x-c-.5))*1.12,0,1)*9),0);
+   const bridge=city.land?4*((river(from.x,from.y)?1-pos.t:0)+(river(to.x,to.y)?pos.t:0)):canals.reduce((z,c)=>Math.max(z,clamp((1.5-Math.abs(x-c-.5))*1.12,0,1)*9),0);
    v-=bridge;
    flip=to.x-from.x>to.y-from.y;
    if(from.t!=='road'&&pos.t<.35||to.t!=='road'&&pos.t>.65)return;

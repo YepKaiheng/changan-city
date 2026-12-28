@@ -1,6 +1,6 @@
 // Cache terrain in isometric screen-space chunks. Only chunks touching a changed tile are evicted.
 const W=576,H=288,tileset=new Map(),roadTiles=new Map();
-let oldCells=new Map(),viewKey='',visibleTiles=[],visibleGrid=[];
+let drawnLand='',oldCells=new Map(),viewKey='',visibleTiles=[],visibleGrid=[];
 function terrainTile(){
  worldSeason=season();
  const palettes=[
@@ -92,7 +92,8 @@ function makeChunk(cx,cy){
     if(tint)kite(...tile(i,j),36,18,tint)
    }
   }
-  for(let strip of canals)if(strip>=a-3&&strip<=a+18){
+  if(city.land)stampLand(ox,oy,a,b);
+  else for(let strip of canals)if(strip>=a-3&&strip<=a+18){
    const start=b-2;
 
    rand=random(start*768+strip*73);
@@ -108,6 +109,7 @@ function makeChunk(cx,cy){
     if(b.t==='road'){
      if(!river(i,j))drawPath(b,x,y);
      if(river(i,j)){
+      if(city.land){push(bridgeDeck(b.skin||0,roadMask(i,j)),x,y,y-3,null,false,'bridge');continue}
       const far=river(i-1,j);
       push(roadBridge(b.skin||0,far,false),x,y,y-14);push(roadBridge(b.skin||0,far,true),x,y,y+12,null,false,'bridge')
      }else{
@@ -133,13 +135,22 @@ function makeChunk(cx,cy){
    const wall=fortType(i,j);
    if(wall){push(wall,x,y,y+1,null,false,'wall');continue}
    if(river(i,j))continue;
+   const ground=landAt(i,j);
+   if(ground===PEAK){
+    if(owner){
+     const m=landMap(city.land),idx=landIndex(i,j);
+     const h=m.heights[idx],stamp=mix32(m.seed+idx);
+     push(mountainSprite(h,stamp%8),x+(stamp%11-5),y,y,null,false,'mountain')
+    }
+    continue
+   }
    if(outside&&(Math.abs(i-1)<=1||Math.abs(j-1)<=1)){
     if((i===0||j===0)&&(i+j)%5===0)push(pole,x,y,y+1,null,false,'pole');
     if(i!==1&&j!==1&&rand()<.48)push(pick(bushes),x,y,y,null,false,'bush');
     continue
    }
    let toss=rand(),border=Math.min(i,j)<LOW+2||Math.max(i,j)>HIGH-2;
-   let grove=outside?.94:border?.77:.22;
+   let grove=outside?.94:ground===WOOD?.91:ground===FOOT?.2:border?.77:.22;
    if([[2,2],[-1,2],[-2,-1],[0,-2],[2,-1]].some(([u,v])=>i===u&&j===v))grove=.01;
    if([[-2,-2],[3,-2],[-2,3],[2,-4],[-5,1],[-1,-5],[4,0],[4,-4],[-5,0]].some(([u,v])=>i===u&&j===v))grove=1;
    let count=toss<grove?outside?1:border?2:1:0;
@@ -165,7 +176,8 @@ function makeChunk(cx,cy){
  return {c,ox,oy,objects,cells}
 }
 function rebuild(){
- if(!terrain||worldSeason!==season())terrainTile();
+ const stamp=landCode(city.land);
+ if(!terrain||worldSeason!==season()||drawnLand!==stamp){drawnLand=stamp;terrainTile()}
  if(!boat){boat=makeBoat();pole=lanternPost()}
  const fresh=new Map();
  function mark(x,y){

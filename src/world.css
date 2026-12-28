@@ -1,0 +1,35 @@
+.mindCard{margin:7px 0;padding:8px 10px;border:2px solid #884b2a;background:#ffeab9;font-size:14px;line-height:1.55}
+.mindHead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#663c23}
+#body .mindHead b{color:#ffebbe;background:#276055;font-size:14px;padding:1px 5px}
+.mindCard .thought{margin:6px 0 3px;color:#17584c;font-size:16px}
+.mindMoney{color:#83512b}
+.mindCard .familyChips{align-items:center;margin-top:3px}
+#modal.worldOpen{width:min(870px,96vw)}
+#modal.worldOpen #body{padding:16px}
+.worldEditor{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:center}
+.worldMap,.worldControls{min-width:0}
+#landPreview{display:block;width:100%;image-rendering:pixelated;border:3px solid #663825}
+.terrainKey{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px;gap:3px 12px;margin:6px auto}
+.terrainKey span{display:inline-flex;align-items:center;gap:4px}
+.terrainKey i{display:inline-block;width:12px;height:12px;border:1px solid #673f28}
+#landTotals{font-size:14px;text-align:center;line-height:1.4}
+#body .worldEditor h3{margin:0 0 7px}
+#body .worldEditor .action{margin:0;min-height:36px;font-size:15px;padding:4px 9px}
+#body .worldEditor .seedShare button,#body .worldEditor .seedInput button{flex:0 0 auto}
+.seedInput,.seedShare{display:flex;gap:6px;margin-top:12px}
+.worldEditor input:not([type=range]){min-width:0;width:0;flex:1;background:#fff2c7;color:#552c1d;border:2px solid #8e542d;font:16px Town,sans-serif;user-select:text;padding:5px 7px}
+#shareCode{font-size:14px}
+.presetList{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.worldControls label{display:flex;align-items:center;gap:12px;font-size:15px;margin-top:8px;min-height:24px}
+.worldControls input[type=range]{accent-color:#196655;flex:1;min-width:45px}
+.worldControls output{color:#8f3919;width:16px}
+#landStatus{font-size:15px;color:#653820;background:#eace98;border-left:4px solid #ad6333;margin:10px 0;padding:7px 10px;line-height:1.5}
+@media(max-width:680px){
+ #modal.worldOpen #body{padding:10px}
+ .worldEditor{grid-template-columns:1fr;gap:8px}
+ .worldMap{width:100%;max-width:380px;margin:auto}
+ #body .worldEditor .action{min-height:30px;font-size:14px;padding:4px}
+ .presetList{grid-template-columns:repeat(3,1fr)}
+ .worldControls label{margin-top:4px}
+ .terrainKey{gap:4px 8px;font-size:13px}
+}

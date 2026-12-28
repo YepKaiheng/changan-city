@@ -133,13 +133,14 @@ function draw(now){
  }
  const queue=scenery.filter(o=>visible(o.x,o.y));
  gatherResidents(queue,visible,hour);
- for(let strip of canals)for(let j=0;j<18;j++){
+ if(city.land)inlandBoats(queue,visible);
+ else for(let strip of canals)for(let j=0;j<18;j++){
   const y=61-((elapsed*.24+63+j*6.7)%120),x=strip+.56;
   if(!at(strip,round(y))&&!at(strip+1,round(y))&&visible(...tile(x,y))){
    let [u,v]=tile(x,y);queue.push({x:u,y:v+sin(elapsed*2),s:boat,d:v-8})
   }
  }
- for(let strip of canals)for(let i=0;i<650;i++){
+ if(!city.land)for(let strip of canals)for(let i=0;i<650;i++){
   let [u,v]=tile(strip-.2+i*491%151/100,-61+i*.193);
   if(!visible(u,v))continue;
   view.fillStyle='#c0ffecbb';view.fillRect(originX+(u+sin(i+elapsed)*4)*scale,originY+v*scale,(4+4*sin(2*elapsed+i))*scale,scale)
@@ -210,7 +211,8 @@ function draw(now){
   const pos=tile(...hover);
   if(mode==='road'){
    if(river(...hover)){
-    for(let front of [false,true])paint(roadBridge(city.paving,river(hover[0]-1),front),...pos)
+    if(city.land)paint(bridgeDeck(city.paving,roadMask(...hover)),...pos);
+    else for(let front of [false,true])paint(roadBridge(city.paving,river(hover[0]-1,hover[1]),front),...pos)
    }else paint(roadSprite(city.paving,roadMask(...hover)),...pos)
   }else paint(styled(mode,relocate?relocate.skin||0:city.brush),...pos);
   view.globalAlpha=1

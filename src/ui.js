@@ -86,6 +86,7 @@ const val=(k,n)=>'<span class="value">'+pic(k)+n+'</span>';
 function show(type,extra){
  if(['pave','views','catalogue'].includes(type))$('#toast').hidden=true;
  menu=type;hideTip();hover=null;
+ $('#modal').classList.toggle('worldOpen',type==='world');
  $('#gameArea').inert=true;
  let title='',html='';
  $('#modal').classList.toggle('roadOpen',type==='pave');
@@ -96,6 +97,8 @@ function show(type,extra){
  else if(type==='catalogue'){title=picker.site?regionNames[region(...picker.site)]+' · 在此建造':'选择建筑';html=catalogue()}
  else if(type==='practice'){title='坊间事件演练';html=eventSchool()}
  else if(type==='welcome'){title='初到长安';html=welcomePanel()}
+ else if(type==='world'){title='山河种子 · 地图预览';html=seedPanel()}
+ else if(type==='confirmLand'){title='确认山河';html=confirmLand()}
  else if(type==='day'){title='长安一日';html=dayPanel()}
  else if(type==='pave'){title='道路工坊';html=pavingPanel()}
  else if(type==='views'){title='长安胜景录 · '+city.found.length+' / '+wonders.length;html=viewsPanel()}
@@ -174,6 +177,7 @@ function show(type,extra){
    actions(button('sound','音乐 '+(prefs.sound?'开':'关'),prefs.sound?'selected':'light'),button('grid','网格 '+(prefs.grid?'开':'关'),prefs.grid?'selected':'light'))+
    actions(button('unlockStyle','建筑开放方式 · '+(city.gradual?'分阶段':'旧版'),'light'))+'<p>分阶段模式会随营建令逐批开放新建筑。切换不影响已建建筑。</p>'+
    '<h3>街上行人</h3>'+actions(...['稀疏','适中','热闹'].map((text,i)=>button('density'+i,text,(prefs.density??1)===i?'selected':'light')))+
+   actions(button('world','山河种子 · '+landName(city.land),'light'))+
    actions(button('guide','游玩指南','light'),button('reset','重新开城','danger'))
  }else if(type==='guide'){
   title='游玩指南';html=actions(button('welcome','新手指引 · '+(city.tutor?.step||0)+' / 10'),button('day','长安一日','light'))+actions(button('eventSchool','坊间事件演练 · 10 种情景','light'))+'<h3>第一步　迎接新住户</h3><p>选择下方的「民居」，点击路边亮格建造。建两间后，等人口达到 50，点击营建令领赏。</p>'+
@@ -187,14 +191,16 @@ function show(type,extra){
    '<h3>工坊与皮肤</h3><p>在农工栏建桑园和织坊，或建陶土场和瓷窑。选择商行自动售货，或在工坊囤货，等商队前来收购。缺工时调整行业优先级。木材和陶土不够时，可在工坊切换优先生产的货物。点击下方皮肤设定新建筑外观，已建建筑可以单独换装。</p>'+
    '<h3>选择建筑</h3><p>点分类看全部 18 种建筑，按 B 查看图鉴，按 / 搜索。点图看详情，点价格直接选用。先点空地可预览建成后的变化，再点「在此建造」。屋顶遮挡时按 G 打开网格，按格子选地。</p>'+
    '<h3>快速营建</h3><p>点已建的建筑，选「照样再建」可沿用外观再建一座。下方保留最近选用的六种建筑。升级需要另付铜钱。</p>'+
+   '<h3>地形与街坊</h3><p>从设置或舆图进入「山河种子」，可预览新地形。把完整种子码发给朋友就能重现同一张地图。山峰不可营建，山麓利采铁种药，林地利伐木养蜂，湖岸利捕鱼行舟。点击左上角时辰查看大家想去的地方。去户籍看个人的想法、钱袋和熟人。</p>'+
    '<h3>新城经营</h3><p>点舆图可修通官道、开发远郊。在城务调整税率、查看民心。秋季增产，冬季减产，营造司可疏浚御河抵御冬荒。</p>'+
    '<h3>地图操作</h3><p>拖动地图，滚轮或双指缩放。铺路时用鼠标右键拖动地图。按 Esc 或点右键取消选择，空格暂停，数字键 1、2、4 切换速度。打开窗口时游戏自动暂停。</p>'+
    actions(button('close','回到长安'))
- }else if(type==='reset'||type==='load'){
-  title=type==='reset'?'重新开城':'读取存档';
-  html='<p>'+(type==='reset'?'将从开元元年三月重新开始。':'将读取人口为 '+pending.pop+' 人的长安城。')+'这会替换当前进度，想要保留旧城可以先导出。</p>'+actions(button('settings','返回','light'),button(type==='reset'?'new':'restore','确认替换','danger'))
+ }else if(type==='load'){
+  title='读取存档';
+  html='<p>将读取人口为 '+pending.pop+' 人的长安城。这会替换当前进度，想要保留旧城可以先导出。</p>'+actions(button('settings','返回','light'),button('restore','确认替换','danger'))
  }
  $('#modalTitle').textContent=title;$('#body').innerHTML=html;$('#body').scrollTop=0;$('#veil').hidden=false;
+ if(type==='world')mountSeed();
  if(type==='catalogue')mountPicker();
  if(type==='census'||type==='visitors')mountCivic();
  if(type==='gates'){paintRegions($('#survey'));$('#survey').addEventListener('pointerdown',mapTravel)}
@@ -210,8 +216,8 @@ function changeCity(s){
 }
 function action(a){
  if(/^density[0-2]$/.test(a)){prefs.density=+a.slice(-1);save();show('settings');return}
- if(trainingAction(a)||mentorAction(a)||dayAction(a)||pavingAction(a)||viewAction(a)||civicAction(a)||pickerAction(a)||councilAction(a)||panelAction(a))return;
- if(['industry','gates','styles','skinOne','settings','ledger','guide','trade','logs','quests','reset','festival'].includes(a)){show(a);return}
+ if(worldAction(a)||trainingAction(a)||mentorAction(a)||dayAction(a)||pavingAction(a)||viewAction(a)||civicAction(a)||pickerAction(a)||councilAction(a)||panelAction(a))return;
+ if(['industry','gates','styles','skinOne','settings','ledger','guide','trade','logs','quests','festival'].includes(a)){show(a);return}
  switch(a){
   case 'hold':{ 
    if(city.coin<980||city.rice<80||city.festival)break;
@@ -228,7 +234,6 @@ function action(a){
   case 'sound':prefs.sound=!prefs.sound;syncSound();save();if(menu)show('settings');break;
   case 'grid':prefs.grid=!prefs.grid;save();show('settings');break;
   case 'save':save();toast(writable?'进度已保存':'浏览器无法保存，请导出存档。');show('settings');break;
-  case 'new':changeCity(newCity());break;
   case 'export':{
    let url=URL.createObjectURL(new Blob([JSON.stringify(city)],{type:'application/json'})),link=document.createElement('a');
    link.download='长安城_'+city.month+'月_'+city.pop+'人.json';link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);break
@@ -270,7 +275,7 @@ function action(a){
 $('#import').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
  try{
-  if(file.size>4*1024*1024)throw Error();
+  if(file.size>12*1024*1024)throw Error();
   const s=JSON.parse(await file.text());if(!valid(s))throw Error();
   pending=s;show('load')
  }catch{toast('无法识别这个存档，原进度已保留。','warn')}
