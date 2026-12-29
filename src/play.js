@@ -130,6 +130,7 @@ canvas.addEventListener('pointermove',e=>{
    if(error)tip('<span class="bad">'+error+'</span>',x,y);
    else if(mode==='remove')tip('拆除'+label(b.t)+' · 返还 '+refund(b)+' 文',x,y);
    else if(mode==='road'&&painting)tip(roadName(b.skin||0)+' → '+roadName(city.paving),x,y);
+   else if(!relocate&&mode!=='road'&&width>714)tip('<b>'+label(mode)+' · '+fee(mode,i,j)+' 文</b>'+plotForecast(mode,i,j),x,y);
    else if(!linked(mode,i,j))tip('尚未通路',x,y)
   }
  }
@@ -164,7 +165,7 @@ document.addEventListener('click',e=>{
  if(!b||b.disabled||menu&&!b.closest('#modal'))return;
  const {tool,do:a,speed:n}=b.dataset;
  if(tool==='road')openRoad();else if(tool)choose(tool);
- if(n!==undefined)setSpeed(+n);
+ if(n!==undefined)setSpeed(n==='4'&&speed===4?8:+n);
  if(a)action(a);
  if(e.detail&&document.activeElement===b)b.blur();
 });
@@ -179,7 +180,7 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();openPicker();if(e.key==='/')$('#findBuilding').focus();return
  }
  if(e.code==='Space'){e.preventDefault();setSpeed(speed?0:1)}
- if(['1','2','4'].includes(e.key))setSpeed(+e.key);
+ if(['1','2','4','8'].includes(e.key))setSpeed(+e.key);
  if(e.key==='g'||e.key==='G'){prefs.grid=!prefs.grid;save()}
  if(e.key==='+'||e.key==='=')zoomBy(1.19);
  if(e.key==='-')zoomBy(.84);
@@ -190,6 +191,10 @@ window.addEventListener('resize',()=>{
  resize();dock();draw(performance.now())
 });
 window.addEventListener('pagehide',save);
+window.addEventListener('beforeunload',e=>{
+ save();
+ if(!writable){e.preventDefault();e.returnValue=true}
+});
 document.addEventListener('visibilitychange',()=>{save();syncSound();last=performance.now()});
 function boot(){
  iconsInit();resize();rebuild();initUI();

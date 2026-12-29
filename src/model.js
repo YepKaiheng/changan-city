@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const key=(x,y)=>x+','+y, around=[[0,-1],[1,0],[0,1],[-1,0]];
-const num=n=>Math.round(n).toLocaleString('en-US'), signed=n=>(n>0?'+':'')+num(n);
+const num=n=>Math.abs(n)>=10000?(n/10000).toFixed(1)+'万':Math.round(n).toLocaleString('en-US'), signed=n=>(n>0?'+':'')+num(n);
 const inTown=(x,y)=>x>=LOW&&y>=LOW&&x<=HIGH&&y<=HIGH;
 const data={
  ...extraTypes,
@@ -81,8 +81,27 @@ function tickCity(dt,rate){
 }
 let writable=true;
 function loadFile(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+const BACKUP=SAVE+'-before-replace';
+function backupTown(){
+ try{localStorage.setItem(BACKUP,JSON.stringify(city));return true}catch{return false}
+}
+function endRecord(){
+ let eldest=null;
+ for(const h of register.inside)for(const id of members(h)){
+  const age=yearsOld(bioOf(id));
+  if(!eldest||age>eldest.age)eldest={id,age}
+ }
+ return {month:city.month,pop:city.pop,families:register.inside.length,rich:stats.rich,
+  buildings:Object.values(city.cells).filter(b=>b.t!=='road'&&b.t!=='hall').length,views:city.found.length,
+  works:city.works.length,elder:eldest?resident(eldest.id).name:'',age:eldest?.age||0}
+}
 function valid(s){
  if(!s||s.v!==1||!landValid(s.land)||!workValid(s)||typeof s.cells!=='object'||!s.cells||!Array.isArray(s.logs)||!civicValid(s))return false;
+ if(s.ending!==undefined){
+  const r=s.ending;
+  if(!r||s.quest!==12||typeof r.elder!=='string'||r.elder.length>40||r.month>s.month||
+   ![r.month,r.pop,r.families,r.rich,r.buildings,r.views,r.works,r.age].every(n=>Number.isSafeInteger(n)&&n>=0))return false
+ }
  if(s.festival!==undefined&&![0,1,2,3].includes(s.festival))return false;
  if(s.sunTime!==undefined&&(!Number.isFinite(s.sunTime)||s.sunTime<0||s.sunTime>Number.MAX_SAFE_INTEGER))return false;
  if(!['coin','rice','month','pop','quest','orders','lastOrder'].every(n=>Number.isSafeInteger(s[n])&&s[n]>=(n==='lastOrder'?-1:0))||!Number.isFinite(s.part)||!(s.part>=0&&s.part<DURATION)||s.quest>12||!extensionValid(s)||!guideValid(s))return false;
@@ -212,7 +231,7 @@ const orderReady=()=>city.lastOrder!==Math.floor(city.month/3);
 const canTrade=()=>orderReady()&&city.rice>=order()[2]&&city.pop>=order()[4];
 function advance(){
  const hungry=city.rice+stats.net<0;
- city.stock=stats.supply.stock.slice();
+ city.stock=stats.supply.stock.slice();city.received=[0,0];
  city.coin=Math.max(0,city.coin+stats.income);
  city.rice=Math.max(0,city.rice+stats.net);
  civicMonth(hungry);refresh();save();
@@ -228,6 +247,7 @@ function problem(t,x,y,move=null){
  if(landAt(x,y)===PEAK)return '山峰不可营建，请沿山麓绕行';
  if(river(x,y)&&t!=='road')return '水面只能架桥';
  if(shore(t)&&!riverbank(x,y))return label(t)+'需紧邻河岸或湖岸';
+ if(t!=='road'&&!linked(t,x,y))return '请先铺路，选紧邻通往官署街道的亮格';
  if(!move&&t==='grand'&&(!builtProject(4)||stats.hasGrand||city.sites.some(j=>j.t==='grand')))return '完成宫城营造后限建一座大明宫';
  if(!move&&city.quest<requirement(t))return '请先完成营建目标';
  if(!move&&city.coin<fee(t,x,y))return '铜钱不足';

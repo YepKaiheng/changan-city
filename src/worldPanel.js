@@ -104,6 +104,7 @@ function worldAction(a){
  if(a==='landApply'&&menu==='confirmLand'&&landValid(draftLand)){
   if(landIntent==='keep'){
    if(landClashes(draftLand).length)return true;
+   backupTown();
    for(const j of [...city.sites])removeSite(j,true);
    city.land=draftLand;city.felled={};log('山河新貌 · '+landName(draftLand)+'。');changeCity(city);toast('建筑和居民已保留')
   }else changeCity(newCity(draftLand));

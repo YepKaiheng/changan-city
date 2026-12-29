@@ -54,14 +54,19 @@ function modernize(s){
  const starter=!s.stock||s.stock.length<17;
  s.stock=resources.map((_,i)=>s.stock?.[i]??0);
  if(starter){s.stock[TIMBER]=Math.max(s.stock[TIMBER],30);s.stock[STONE]=24}
- s.felled??={};s.sites??=[];
+ s.felled??={};s.sites??=[];s.received??=[0,0];
  s.works??=[];s.policy??=1;s.bricksFirst??=false;s.furnitureFirst??=false;
  s.priority??=0;s.hoard??=false;s.silkOrders??=0;s.lastSilk??=-1;s.brush??=0;
+ s.keepRetail??=s.hoard;
+ s.nextFestival??=s.festival?s.month+s.festival+3:0;
+ s.renewal??=0;s.wishCount??=0;
  s.paving??=0;s.found??=[];s.unreadViews??=false;
  return s
 }
 function extensionValid(s){
- return [s.bricksFirst,s.furnitureFirst,s.wide,s.unreadViews].every(v=>v===undefined||typeof v==='boolean')&&
+ if(s.received!==undefined&&(!Array.isArray(s.received)||s.received.length!==2||!s.received.every(n=>Number.isSafeInteger(n)&&n>=0)))return false;
+ if(![s.renewal??0,s.wishCount??0,s.nextFestival??0].every(n=>Number.isSafeInteger(n)&&n>=0)||(s.renewal??0)>8||(s.nextFestival??0)>s.month+6)return false;
+ return [s.keepRetail,s.bricksFirst,s.furnitureFirst,s.wide,s.unreadViews].every(v=>v===undefined||typeof v==='boolean')&&
  validRoad(s.paving??0)&&(s.found===undefined||Array.isArray(s.found)&&new Set(s.found).size===s.found.length&&s.found.every(i=>Number.isInteger(i)&&!!wonders[i]))&&
  (s.stock===undefined||Array.isArray(s.stock)&&[4,16,resources.length].includes(s.stock.length)&&s.stock.every(n=>Number.isSafeInteger(n)&&n>=0))&&
  [0,1,2].includes(s.priority??0)&&skins[s.brush??0]!==undefined&&Number.isInteger(s.brush??0)&&[0,1,2].includes(s.policy??1)&&
@@ -89,9 +94,9 @@ function silkOrder(){
  let reason=city.lastSilk===Math.floor(city.month/3)?'本季已交付':!stats.links[1]?'请接通开远门':!count('post')?'需要营业中的驿站':city.stock[2]<silk||city.stock[3]<china?'绢帛或瓷器不足':'';
  return {silk,china,price,reason}
 }
-function serviceRange(x,y){
- const near=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))<=3;
- const services=stats.active.filter(b=>b.t===mode&&b!==relocate);
+function serviceRange(x,y,radius=3){
+ const near=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))<=radius;
+ const services=stats.active.filter(b=>(radius===2?b.t==='bath'||b.t==='fire':b.t===mode)&&b!==relocate);
  return stats.active.filter(b=>isHome(b.t)&&near({x,y},b))
   .map(b=>({b,added:!services.some(q=>near(q,b))}))
 }

@@ -6,7 +6,7 @@ const rng=(a,b)=>Math.floor(rand()*(b-a+1))+a,pick=a=>a[rng(0,a.length-1)];
 function surface(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function sprite(w,h,ax,ay,fn,seed=102){
  const c=surface(w,h),prev=C,old=rand;
- C=c.getContext('2d');C.imageSmoothingEnabled=false;C.translate(ax,ay);rand=random(seed);
+ C=c.getContext('2d',{willReadFrequently:w<=256});C.imageSmoothingEnabled=false;C.translate(ax,ay);rand=random(seed);
  fn();C=prev;rand=old;
  c.ax=ax;c.ay=ay;return c;
 }

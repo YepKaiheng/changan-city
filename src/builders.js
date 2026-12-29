@@ -41,13 +41,22 @@ function siteList(){
   '<p>清晨五时出工，晚九时歇工。最多同时办理四张手动工单。车队优先走街道，遇水需架桥。点击上面的工单可以全程跟随。</p>'+
   actions(button('depot','采集与买卖'),button('catalogOpen','选择建筑','light'))
 }
+function missingSupplies(j){
+ if(j.phase!=='wait')return '';
+ const {w,s,why}=buildNeeds(j.t,j.lv);
+ return '<p class="bad">'+why+'</p>'+[[w,TIMBER,'lumber',35],[s,STONE,'quarry',45]].map(([missing,n,t,price])=>{
+  if(!missing)return '';
+  const full=city.stock[n]+incoming(n)+5>stats.supply.capacity;
+  return actions(button('supply-'+n,full?'库容不足':'买 5 份'+resources[n]+' · '+price+' 文','',full||city.coin<price),button('plant-'+t,(locked(t)?'查看':'建')+label(t),'light'))
+ }).join('')
+}
 function siteDetail(j){
  const n=completion(j),have=!!j.who,live=have&&lifeMap.people.has(j.who),g=j.goods;
  const stages=g?['前往采场','开采','装车','入库']:['备料','送料','施工','落成'];
  const stage=g?j.phase==='back'?3:j.phase==='pick'?2:routeEnd(j)?1:0:j.phase==='work'?2:j.phase==='send'?1:0;
  const materials=g?resources[g]+' '+j.qty+' 份':buildNeeds(j.t,j.lv).summary||'只需铜钱';
  let msg='';
- if(j.blocked)msg='前路不通。沿岸铺路架桥，或先开采外围山峰，通路后会自动续工。';
+ if(j.blocked)msg='前路不通。可铺路架桥或先开采外围山峰。'+(g?'也可撤销后另选地点。':'若仍无路，约 '+Math.max(0,3-city.month+(j.stuckSince??city.month))+' 个月后自动退款。');
  else if(j.phase==='wait')msg='已付铜钱，木石备齐后才会从库中取料。可下采集工单，也可直接买入。';
  else if(j.mill)msg=j.mill===doorOf(j)?'附近没有合适的采场，使用场内的育林地或料坑。':g===STONE?'石料厂沿山壁取料，保留山峰。':'这一格树木采完后，空地一年长回。';
  else if(g)msg=g===STONE?'石匠开山后山峰永久变为山麓。运到仓库才会增加库存。':'树木伐倒后会留下树桩。车夫来接货，运到仓库才会增加库存。';
@@ -55,13 +64,13 @@ function siteDetail(j){
  return '<div class="siteHead"><img src="'+paintChoice(j.t,j.skin)+'" alt=""><div><b>'+jobState(j)+'　'+n+'%</b>'+workBar(j)+'</div></div>'+
   '<div class="workSteps">'+stages.map((s,i)=>'<b class="'+(i===stage?'doing':i<stage?'done':'')+'">'+s+'</b>').join('')+'</div>'+
   group(row('选址',regionNames[region(j.x,j.y)]+' · '+j.x+'，'+j.y),row(g?'本批产出':j.delivered?'已送达':j.phase==='wait'?'材料需求':'本单备料',materials),row('当值',workerName(j)))+
-  '<p>'+msg+'</p>'+actions(button('visitSite','前往现场','light'),button('watchSite','全程跟随','',!live||!inShift()))+
+  '<p>'+msg+'</p>'+missingSupplies(j)+actions(button('visitSite','前往现场','light'),button('watchSite','全程跟随','',!live||!inShift()))+
   actions(live?button('meet'+j.who,'拜访'+resident(j.who).name,'light'):'',button('sites','全部工单','light'),button('depot','建材库','light'))+
-  (j.mill?actions(button('factorySite','查看'+label(j.t),'light')):actions(button('cancelSite','撤销这张工单','danger')))
+  actions(j.mill?button('factorySite','查看'+label(j.t),'light'):'',button('cancelSite','撤销这张工单','danger'))
 }
 function cancelDetails(j){
- const back=j.goods?j.phase!=='work'?'采场已经开采，撤销会放弃本批木石，地形不变。':j.goods===STONE?'退回 12 文开山费。':'取消伐木，树木保留。':'退回 '+(j.lv?upgradeFee(j):fee(j.t,j.x,j.y))+' 文和本单已领取的建材。';
- return '<p>确定要撤销「'+jobName(j)+'」吗？'+back+'</p>'+actions(button('siteNo'+doorOf(j),'继续施工','light'),button('dropSite','确认撤销','danger'))
+ const back=j.goods?j.phase!=='work'?'采场已经开采，撤销会放弃本批木石，地形不变。':j.goods===STONE?(j.mill?'取消本批采石，山峰保留。':'退回 12 文开山费。'):'取消伐木，树木保留。':'退回 '+(j.lv?upgradeFee(j):fee(j.t,j.x,j.y))+' 文和本单已领取的建材。';
+ return '<p>确定要撤销「'+jobName(j)+'」吗？'+back+(j.mill?'工场从下月起可重新派工。':'')+'</p>'+actions(button('siteNo'+doorOf(j),'继续施工','light'),button('dropSite','确认撤销','danger'))
 }
 function siteAction(a){
  if(a==='sites'){show('sites');return true}
@@ -72,6 +81,13 @@ function siteAction(a){
  }
  const j=activeSite;
  if(!j||!city.sites.includes(j))return false;
+ if(a.startsWith('supply-')&&j.phase==='wait'){
+  const n=+a.slice(7);
+  if(tradeGoods(n,true)){
+   finish();openSite(j);toast('买入'+resources[n]+' 5 份'+(j.phase==='wait'?'':' · 已备齐材料'))
+  }
+  return true
+ }
  if(a==='factorySite'&&j.mill){
   const p=pointOf(j.mill);focus=at(p.x,p.y);show('building');return true
  }
@@ -80,7 +96,8 @@ function siteAction(a){
  }
  if(a==='watchSite'&&j.who){trackPerson(j.who);watchOrder=j;zoom=Math.max(zoom,1.45);projection();return true}
  if(a==='cancelSite'){show('cancelSite');return true}
- if(a==='dropSite'&&menu==='cancelSite'&&!j.mill){
+ if(a==='dropSite'&&menu==='cancelSite'){
+  if(j.mill){const m=pointOf(j.mill);at(m.x,m.y).batch=city.month}
   removeSite(j,true);activeSite=null;tileset.clear();viewKey='';closeMenu();finish();toast('工单已撤销');return true
  }
  return false

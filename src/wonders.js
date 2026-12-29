@@ -24,18 +24,36 @@ function memberViews(b){
  }
  return html
 }
+function viewSearch(i){
+ const [,t,l,r]=wonders[i];
+ let best=null;
+ for(const b of stats.active){
+  if(b.t!==t)continue;
+  const nearby=new Set();
+  for(let x=b.x-2;x<=b.x+2;x++)for(let y=b.y-2;y<=b.y+2;y++){
+   const q=at(x,y);if(!q||q===b)continue;
+   if(q.t==='road'&&stats.live.has(key(x,y)))nearby.add('road'+((q.skin||0)%6));
+   else if(stats.yields[key(x,y)])nearby.add(q.t)
+  }
+  const missing=[l,r].filter(k=>!nearby.has(k));
+  if(!best||best.missing.length>missing.length)best={b,missing}
+ }
+ if(!best)return '<p>尚无运作中的'+needName(t)+'。点上方图案查看建造条件。</p>';
+ const {b,missing}=best;
+ return '<p>'+regionNames[region(b.x,b.y)]+'的'+needName(t)+'附近还缺'+missing.map(needName).join('、')+'。</p>'+actions(button('locate-'+doorOf(b),'前往中心 · '+b.x+'，'+b.y,'light'))
+}
 function viewDetail(){
  const i=bookIndex,[name,anchor,l,r,hint]=wonders[i],known=city.found.includes(i),active=stats.views.sets.has(i);
  const artOf=t=>t.startsWith('road')?'<img alt="" src="'+roadThumb(+t.slice(4))+'">':pic(t);
  const recipe=[anchor,l,r].map((t,j)=>{
-  const reveal=known||(!j&&clueOpen);
+  const reveal=known||clueOpen;
   return reveal?'<button data-do="viewPlan'+j+'" title="查看'+needName(t)+'">'+artOf(t)+needName(t)+'</button>':'<div class="mystery"><span>?</span>'+(j?'邻景':'中心')+'</div>'
  }).join('');
  return '<div class="sceneHeader">'+pic(anchor)+'<div><small>第'+chinese(i+1)+'景 · '+(active?'生效中':known?'已收录':'寻访中')+'</small><h3>'+name+'</h3></div></div>'+
  '<div class="clue">'+hint+'</div><div class="recipe">'+recipe+'</div>'+
  (known?'<div class="viewReward">'+(active?'生效中':'未生效')+'　'+bonusText(i)+'</div>'+
-  (active?actions(button('locateView','前往胜景')):'<p>按上方搭配重新布置，检查通路、停工和用工情况。</p>'):
-  clueOpen?'<p>点中心图案可选建筑，再循线索寻找另外两项。</p>':actions(button('clue','查看中心建筑','light')))+
+  (active?actions(button('locateView','前往胜景')):viewSearch(i)):
+  clueOpen?viewSearch(i):actions(button('clue','揭晓搭配 · 查看还缺什么','light')))+
  '<div class="viewRules">以第一项为中心，另两项放在横竖各 2 格内，含对角。景观随处可放，其他建筑须运作，道路须通官署。</div>'
 }
 function viewsPanel(){

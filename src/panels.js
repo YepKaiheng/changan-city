@@ -13,8 +13,11 @@ function stylePanel(single){
 function panelAction(a){
  if(a.startsWith('jump')){toGate(+a.slice(-1));return true}
  if(a==='centerMap'){closeMenu();zoomBy(0);return true}
- if(a==='hoard'||a.startsWith('priority')){
-  if(a==='hoard')city.hoard=!city.hoard;else city.priority=+a.slice(-1);
+ if(['hoard','keepSilk','keepRetail'].includes(a)||a.startsWith('priority')){
+  if(a==='hoard')city.keepRetail=city.hoard=!(city.hoard&&city.keepRetail);
+  else if(a==='keepSilk')city.hoard=!city.hoard;
+  else if(a==='keepRetail')city.keepRetail=!city.keepRetail;
+  else city.priority=+a.slice(-1);
   stats=calculate();settleHousing();refresh();save();show('industry');return true
  }
  if(a==='silk'){

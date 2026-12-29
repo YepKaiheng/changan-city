@@ -4,6 +4,13 @@ function lockText(t){
  if(t==='grand'&&city.quest>=requirement(t))return '先完成营造司的宫城营造';
  return '完成「'+goals()[requirement(t)-1]?.[0]+'」后可建造'
 }
+function renewalPanel(){
+ const {level,crew,coin,rice,reason}=renewalPlan();
+ return '<h3>坊巷整修　'+level+' / 8 期</h3><p>每期从闲余劳力中临时召集人手，修好坊巷后归还。每期增加 1 点民心，建造和升级施工速度提升 4%。不影响运输和开采。</p>'+
+  group(row('已获加成','民心 +'+level+' · 施工 +'+4*level+'%'),...(level<8?[
+   row('本期劳力 / 空闲',crew+' / '+stats.free+' 人'),row('钱粮预算',num(coin)+' 文 · '+num(rice)+' 石'),
+   actions(button('renewTown',reason||'拨款整修第'+chinese(level+1)+'期','',!!reason))]:[]))
+}
 function publicWorks(){
  return '<h3>长安营造司　'+city.works.length+' / 5</h3><p>用工坊积攒的材料兴建公共工程，效果永久保留。缺材料时可在工坊切换至囤货，并调整陶土和木材的用途。</p>'+
  actions(button('industry','工坊库存','light'),button('catalogue','建筑图鉴'))+
@@ -12,7 +19,7 @@ function publicWorks(){
   return '<div class="group">'+row(name,done?'已竣工':val('coin',num(cost)),'good')+'<p>'+benefit+'</p>'+
    (done?'':'<div class="parts">'+parts.map(([j,k])=>'<span class="'+(city.stock[j]<k?'bad':'good')+'">'+resources[j]+' '+city.stock[j]+'/'+k+'</span>').join('')+'</div>'+
    actions(button('fund'+i,state||'交付钱粮物料','',!!state)))+'</div>'
- }).join('')
+ }).join('')+(city.quest>=7?renewalPanel():'')
 }
 function policyPanel(){
  const s=stats;
@@ -49,6 +56,15 @@ function travelPanel(){
  actions(button('centerMap','回到官署'),button('lay','手动铺路','light'))
 }
 function councilAction(a){
+ if(a==='renewTown'){
+  const {coin,rice,reason}=renewalPlan();
+  if(!reason){
+   city.coin-=coin;city.rice-=rice;city.renewal++;
+   log('坊巷整修第'+chinese(city.renewal)+'期竣工，民心 +1，施工速度 +4%。');
+   stats=calculate();refresh();save();show('works');toast('坊巷整修完成 · 施工速度已提升 '+city.renewal*4+'%')
+  }
+  return true
+ }
  if(a==='works'||a==='policy'){show(a);return true}
  const i=+a.slice(-1);
  if(a==='bricksFirst'||a==='furnitureFirst'){
@@ -76,17 +92,25 @@ function councilAction(a){
 }
 function inventory(){
  const s=stats,z=s.supply;
- const goods=products.map((k,i)=>'<tr><td>'+k+'</td><td>'+city.stock[i]+'</td><td>'+signed(z.made[i])+'</td><td>'+signed(-z.used[i])+'</td><td>'+z.stock[i]+'</td></tr>').join('');
+ const goods=products.map((k,i)=>{
+  const full=z.limited[i]||z.throughput[i]&&city.stock[i]>=z.capacity;
+  return '<tr><td>'+k+'</td><td>'+city.stock[i]+'</td><td>'+z.throughput[i]+'</td><td class="'+(full?'bad':'')+'">'+signed(z.made[i])+'</td><td>'+signed(-z.used[i])+'</td><td>'+z.stock[i]+'</td></tr>'
+ }).join('');
+ const capped=products.flatMap((k,i)=>z.limited[i]?[k+'少产 '+z.limited[i]+' 份']:city.stock[i]>=z.capacity&&z.throughput[i]?[k+'已满']:[]);
  return actions(button('sites','工地与车队 · '+city.sites.length),button('depot','建材库 · 伐木、开山与贸易','light'))+'<h3>人手 '+(s.labor-s.free)+' / '+s.labor+'　空闲 '+s.free+' 人</h3>'+
  '<p>每百人中有 '+(builtProject(2)?70:65)+' 名劳力。选择优先招工的行业。按钮显示在岗人数和需求人数。</p>'+
  actions(...sectors.map((a,i)=>button('priority'+i,a+' '+s.staff[i]+'/'+s.demand[i],i===city.priority?'selected':'light')))+
  (s.idle.size?'<p class="bad">'+s.idle.size+' 处缺工。可调整招工顺序，或让其他店铺停工。</p>':'')+
- actions(button('hoard',city.hoard?'囤货中 · 改为售货':'售货中 · 改为囤货','light'),button('works','营造司'),button('trade','商队'))+
+ '<h3>售货安排</h3><p>商行经营绢帛和瓷器，专卖店经营书籍、家具等。分别点击可切换囤货和售货。</p>'+
+ actions(button('keepSilk','商行 · '+(city.hoard?'囤货':'售货'),city.hoard?'selected':'light'),button('keepRetail','专卖店 · '+(city.keepRetail?'囤货':'售货'),city.keepRetail?'selected':'light'))+
+ actions(button('hoard',city.hoard&&city.keepRetail?'全部售货':'全部囤货','light'),button('works','营造司'),button('trade','商队'))+
  '<h3>原料分配</h3>'+
  actions(button('bricksFirst',city.bricksFirst?'陶土先烧砖瓦 ⇄':'陶土先烧瓷器 ⇄','light'),button('furnitureFirst',city.furnitureFirst?'木材先做家具 ⇄':'木材先造纸 ⇄','light'))+
  (z.short.length?'<p class="bad">'+z.short.join('，')+'。请调整分配或增加原料产量。</p>':'')+
  '<h3>货物明细　每类上限 '+z.capacity+'</h3>'+row('商行 / 专卖店本月售货',z.exports+' / '+z.retail+' 文')+
- '<table><thead><tr><th>货物</th><th>库存</th><th>生产</th><th>耗售</th><th>月末</th></tr></thead><tbody>'+goods+'</tbody></table>'+
+ (capped.length?'<p class="bad">库容不足 · '+capped.join('，')+'。可增建货栈或出售存货。</p>':'')+
+   '<p>产能按营业中的作坊计算。木石列本月已运抵数量，已计入库存，其他货物列月末预计产量。未到的车货单列在工单里。</p>'+
+   '<table><thead><tr><th>货物</th><th>库存</th><th>产能</th><th>产入</th><th>耗售</th><th>月末</th></tr></thead><tbody>'+goods+'</tbody></table>'+
  '<h3>加工配方</h3>'+factoryOrder().map(t=>row(label(t),recipes[t][2].map(([j,n])=>n+resources[j]).join(' + ')+' → 1'+resources[recipes[t][0]])).join('')+
  '<p>木石由车夫送达后入库。月末结算其他原料，再按上表顺序加工、出售。同种原料优先供应排在前面的作坊。缺料时可点击作坊停工。</p>'+actions(button('cat1','建造作坊'),button('cat2','建造商铺','light'))
 }

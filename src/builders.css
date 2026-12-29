@@ -75,3 +75,9 @@ header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:cla
 .workSteps .done{background:#256358;color:#e4ffcc}
 .workSteps .doing{background:#983a23;color:#ffecac}
 @media(max-width:710px),(max-height:570px){.siteRow img,.siteHead img{width:42px;height:42px}.siteHead,.siteRow{font-size:15px;gap:8px}.workSteps b{font-size:13px}}
+
+#body .requirement .goalLink{flex:none;min-height:30px;font-size:14px;padding:4px 7px}
+@media(max-width:420px){
+ #body .requirement{font-size:13px;gap:4px}
+ #body .requirement .goalLink{font-size:12px;padding:3px 4px}
+}

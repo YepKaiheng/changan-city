@@ -114,7 +114,11 @@ function mapTravel(e){
  const u=(px-260)/2,v=py-133;
  closeMenu();visit((v+u)/2,(v-u)/2);
 }
-atlas.addEventListener('pointerdown',mapTravel);
+atlas.addEventListener('pointerdown',e=>{
+ if(e.button!==0||!e.isPrimary)return;
+ atlas.setPointerCapture(e.pointerId);mapTravel(e)
+});
+atlas.addEventListener('pointermove',e=>{if(atlas.hasPointerCapture(e.pointerId))mapTravel(e)});
 function toGate(i){
  closeMenu();const [name,x,y]=gates[i];zoom=1;projection();visit(x,y);
  if(!stats.links[i])toast('将道路铺到金色标记处')

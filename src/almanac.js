@@ -90,7 +90,7 @@ function readPerson(id){
  const reason=stats.net+city.rice<0?'城中缺粮':register.largest<h[1]?'没有能住下全家的空房':stats.migration<h[1]?'本月迁入名额不足':'可在下月安家';
  $('#personal').innerHTML='<div class="personHero">'+face(p)+'<div><h3>'+p.name+'</h3><div>'+p.age+' 岁 · '+p.origin+' · '+(p.child?p.trade:'手艺　'+p.trade)+'</div><small>'+
   (waiting?'初见于'+civicDate(h[3]):civicDate(h[4])+' 落户')+'</small></div></div>'+
-  kinButton(p)+(waiting?'':residentSchedule(p))+'<p class="story">'+p.story+'</p>'+(waiting?'':wish)+
+  kinButton(p)+(waiting?'':residentSchedule(p))+'<p class="story">'+p.story+'</p>'+(waiting?'':wish+'<p>全城已圆愿 '+city.wishCount+' 次 · '+(city.wishCount>=10?'民心 +5，迁入上限 +2 已生效':'满 10 次永久增加 5 民心和 2 人迁入上限')+'</p>')+
   (memory?'<div class="memory">'+civicDate(memory[3])+'，'+incidents[memory[1]][2+memory[2]][4]+'。</div>':'')+
   '<div class="familyBlock"><b>'+addressOf(h)+'</b><div class="familyChips">'+
   Array.from({length:h[1]},(_,j)=>chip(personId(h,j))).join('')+'</div></div>'+
@@ -163,7 +163,8 @@ function civicAction(a){
  if(a==='fulfil'){
   const p=resident(selectedResident),w=personalWish(p);
   if(!w.ready||w.fulfilled)return true;
-  p.h[6]=(p.h[6]||0)|w.bit;city.coin+=30;
+  p.h[6]=(p.h[6]||0)|w.bit;city.coin+=30;city.wishCount++;
+  if(city.wishCount===10)log('十次圆愿，街坊口耳相传。民心永久 +5，每月迁入上限 +2。');
   log(p.name+w.done+'，送来谢礼 30 文。');
   stats=calculate();save();refresh();findPeople();return true
  }

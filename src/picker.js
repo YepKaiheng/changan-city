@@ -27,7 +27,7 @@ function catalogue(){
  let location='';
  if(site){
   const connected=linked('home',...site);
-  location='<div class="plotLine">'+(connected?'<b class="good">已通路</b>':'<b class="bad">未通路 · 可布景</b>')+
+  location='<div class="plotLine">'+(connected?'<b class="good">已通路</b>':'<b class="bad">未通路 · 仅可布景</b>')+
    ' · '+plotName(...site)+(forestHere(...site)?'<button data-do="cutHere">派人伐木</button>':'')+'<button data-do="freePick">换个位置</button></div>'
  }
  return '<div class="catalogue"><div class="plans">'+
@@ -65,9 +65,17 @@ function pickerList(){
  previewPlan()
 }
 function siteEstimate(t){
- const [x,y]=picker.site,k=key(x,y);
+ const [x,y]=picker.site;
  if(!linked(t,x,y))return '<div class="bad">建成后需铺路才能运作</div>';
  if(picker.estimates.has(t))return picker.estimates.get(t);
+ const html=plotForecast(t,x,y);
+ picker.estimates.set(t,html);return html
+}
+// 鼠标在同一格内移动时复用预估。月结、落成或变更建筑后按新城况重算。
+let lastForecast=null;
+function plotForecast(t,x,y){
+ const k=key(x,y);
+ if(lastForecast?.k===k&&lastForecast.t===t&&lastForecast.stats===stats)return lastForecast.html;
  const forecast=calculate(seedCell(t,x,y)),r=forecast.yields[k];
  const effects=[];
  for(const [field,name] of [['income','月收'],['net','余粮'],['cap','床位'],['rich','繁荣'],['mood','民心'],['migration','迁入上限']]){
@@ -75,13 +83,13 @@ function siteEstimate(t){
   if(delta)effects.push(name+' '+signed(delta))
  }
  if(r?.detail)effects.unshift(r.detail);
- if(r?.landBoost)effects.unshift(r.landBoost);
+ if(r?.bonus)effects.unshift(r.bonus);
+ if(r?.landBoost&&r.landBoost!==r.bonus)effects.unshift(r.landBoost);
  for(const i of forecast.views.sets.keys())if(!stats.views.sets.has(i))effects.unshift(city.found.includes(i)?'重现「'+wonders[i][0]+'」':'似有一处新胜景');
  let html=!r?'<div class="bad">缺少人手，建成后暂时停工</div>':
   '<div class="forecast">预计　'+effects.join('　')+'</div>';
  if(r&&forecast.idle.size>stats.idle.size)html+='<div class="bad">会有其他店铺缺工</div>';
- picker.estimates.set(t,html);
- return html
+ lastForecast={k,t,stats,html};return html
 }
 function previewPlan(){
  const {t,site,skin}=picker;
@@ -89,10 +97,12 @@ function previewPlan(){
  if(!t){pane.innerHTML='<div class="emptyPlans">'+pic('hall','big')+'换个名称，或关闭「只看可建」</div>';return}
  const d=data[t],j=jobs[t],why=pickerProblem(t);
  const samples=skins.map((name,i)=>'<button data-do="swatch'+i+'" class="sample '+(i===skin?'pick':'')+'" aria-pressed="'+(i===skin)+'"><img src="'+paintChoice(t,i)+'" alt="">'+name+'</button>').join('');
+ const owned=Object.values(city.cells).filter(b=>b.t===t).length;
  const note=!why&&buildNeeds(t).why?'<div class="bad">'+buildNeeds(t).why+'，备齐后自动发车</div>':why?'<div class="bad">'+why+'</div>':site?siteEstimate(t):j&&stats.free<j[1]?'<div class="bad">劳力紧张，可去工坊调配人手</div>':'';
  pane.innerHTML='<div class="selectedArt"><img src="'+paintChoice(t,skin)+'" alt=""><div><h3>'+label(t)+'</h3>'+val('coin',d[1]+' 文')+'<br>'+val('rich','+'+d[2])+'</div></div>'+
   '<div class="needs">'+(scenic(t)?'景观 · 无须通路或招工':j?sectors[j[0]]+' · 用工 '+j[1]+' 人　空闲 '+stats.free+' 人':'无须招工')+'</div>'+
   showConstructionCost(t)+'<p>'+d[4]+'</p><div class="samples">'+samples+'</div>'+
+  (owned&&!site?actions(button('sitesOf-'+t,'已建 '+owned+' 座 · 定位与管理','light')):'')+
   '<div class="planBottom">'+note+
   (locked(t)?button('condition','查看解锁条件','light'):button('usePlan',why?'暂不可建':(site?buildNeeds(t).why?'先立工地':'在此建造':'选用')+' · '+label(t)+(site?'　'+d[1]+' 文':''),'',!!why))+'</div>'
 }

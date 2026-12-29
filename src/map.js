@@ -128,9 +128,10 @@ function draw(now){
   }
  }
  if(hs&&mode)highlight(...hover,bad?'#ec301580':'#a9ff8566',bad?'#ff7850':'#fffee3',2.4);
- const coverage=hs&&!bad&&(mode==='clinic'||mode==='watch')?serviceRange(...hover):null;
+ const radius=mode==='clinic'||mode==='watch'?3:mode==='bath'||mode==='fire'?2:0;
+ const coverage=hs&&!bad&&radius?serviceRange(...hover,radius):null;
  if(coverage){
-  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+  for(let i=-radius;i<=radius;i++)for(let j=-radius;j<=radius;j++){
    let x=hover[0]+i,y=hover[1]+j;
    if(inTown(x,y))highlight(x,y,'#2160bf39','#d5fdff9e',1)
   }

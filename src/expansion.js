@@ -49,7 +49,7 @@ const additions=[
  drum:['鼓楼',340,20,1,'钟鼓定时。两格内每座集市、客栈各多收 7 文，最多计 6 座。'],
  lantern:['灯市',300,14,0,'每月收入 22 文，灯会期间额外获得 70 文。'],
  plum:['梅园',130,13,0,'冬季赏梅，额外增加 12 点繁荣。可为四合院添景。'],
- observatory:['司天台',530,35,2,'观测节气，每季第一个月额外获得 45 文。每月开销 10 文。'],
+ observatory:['司天台',530,35,2,'每季首月观测得 45 文，扣除 10 文开销后净收 35 文。其余月份各支出 10 文。'],
  painter:['画舫',315,14,1,'只建于河岸，每月游船收入 38 文，靠近码头另收 22 文。'],
  dojo:['武馆',310,16,1,'每月收入 24 文。附近有武候铺时多得 16 文，能增加铁器行售价。'],
  stage:['戏台',240,12,0,'每月收入 18 文。附近有酒楼时可多得 18 文。'],
@@ -155,19 +155,27 @@ function factoryOrder(){
 }
 function makeSupply(active,yields,counts,plan){
  const capacity=40+60*(counts.warehouse||0),stock=city.stock.slice(),made=resources.map(()=>0),used=made.slice();
+ // 产能只看实际营业的作坊。木石实收由车夫交货登记，月结不再发放一次。
+ const throughput=made.slice(),limited=made.slice();
+ [made[TIMBER],made[STONE]]=city.received;
  if(plan){const {wood,stone}=buildNeeds(plan.t);stock[TIMBER]=Math.max(0,stock[TIMBER]-wood);stock[STONE]=Math.max(0,stock[STONE]-stone)}
  const lists={};for(const b of active)(lists[b.t]??=[]).push(yields[key(b.x,b.y)]);
  function produce(r,i,q){
   const n=Math.max(0,Math.min(capacity-stock[i],q));stock[i]+=n;made[i]+=n;
-  r.detail=n?resources[i]+' +'+n:'库容已满';return n
+  limited[i]+=q-n;
+  r.detail=n?resources[i]+' +'+n+(n<q?' · 库容不足，少产 '+(q-n)+' 份':''):'库容已满';return n
  }
  for(const b of active){
   const r=yields[key(b.x,b.y)];
-  if(b.t==='lumber'||b.t==='quarry')r.detail='每批最多 '+r.raw+' 份'+resources[r.material]+' · 运抵入库';
-  else if(r.raw)produce(r,r.material??(b.t==='mulberry'?0:1),r.raw)
+  if(!r.raw)continue;
+  const i=r.material??(b.t==='mulberry'?0:1);
+  throughput[i]+=r.raw;
+  if(i===TIMBER||i===STONE)r.detail='每批最多 '+r.raw+' 份'+resources[i]+(stock[i]>=capacity?' · 库容已满':' · 运抵入库');
+  else produce(r,i,r.raw)
  }
  for(const t of factoryOrder())for(const r of lists[t]||[]){
   const [i,limit,needs]=recipes[t];
+  throughput[i]+=r.limit||limit;
   const q=Math.min(r.limit||limit,...needs.map(([j,k])=>Math.floor(stock[j]/k)));
   if(q<1){r.detail='缺少'+needs.filter(([j,k])=>stock[j]<k).map(([j])=>resources[j]).join('、');continue}
   const n=produce(r,i,q);
@@ -177,7 +185,7 @@ function makeSupply(active,yields,counts,plan){
  for(const b of active){
   const t=b.t,r=yields[key(b.x,b.y)];
   if(t!=='bazaar'&&!shops[t])continue;
-  if(city.hoard){r.detail='正在囤货';continue}
+  if(t==='bazaar'?city.hoard:city.keepRetail){r.detail='正在囤货';continue}
   if(t==='bazaar'){
    for(let i=2;i<4;i++)if(stock[i]){stock[i]--;used[i]++;r.coin+=Math.floor((i===2?65:80)*(counts.wharf?1.25:1))}
    exports+=r.coin
@@ -189,7 +197,18 @@ function makeSupply(active,yields,counts,plan){
   r.detail=r.coin?'本月售货 +'+r.coin+' 文':'等待'+(t==='bazaar'?'绢帛或瓷器':resources[shops[t][0]])
  }
  const short=new Set();for(const t of Object.keys(recipes))for(const r of lists[t]||[])if(r.detail?.startsWith('缺少'))short.add(label(t)+r.detail);
- return {capacity,stock,made,used,exports,retail,short:[...short]}
+ return {capacity,stock,made,used,throughput,limited,exports,retail,short:[...short]}
+}
+function festivalPlan(){
+ const coin=Math.max(980,Math.ceil(stats.trade*1.1/10)*10),rice=Math.max(80,Math.ceil(city.pop*.35));
+ const wait=Math.max(0,city.nextFestival-city.month);
+ const reason=city.festival?'灯会举办中':wait?'还需筹备 '+wait+' 个月':city.coin<coin||city.rice<rice?'钱粮不足':'';
+ return {coin,rice,reason}
+}
+function renewalPlan(){
+ const level=city.renewal,coin=3600*2**level,rice=300*(level+1),crew=15*(level+1);
+ const reason=city.quest<7?'先完成第七令':level>=8?'八期已竣工':stats.free<crew?'空闲劳力不足':city.coin<coin||city.rice<rice?'钱粮不足':'';
+ return {level,coin,rice,crew,reason}
 }
 function cityReport(a){
  const {homes,amenities,counts,healthy,protectedHomes,grain,trade,feeding}=a;
@@ -199,15 +218,15 @@ function cityReport(a){
  const coverage=homes?Math.floor((amenities+healthy+protectedHomes)*9/homes):0;
  const deficit=city.rice+harvest<residents+feeding;
  const neighbourMood=clamp(Math.round(((city.life?.yesterday?.mood??55)-55)/6),-6,6);
- const mood=clamp(54+neighbourMood+civicMood()+a.wonderMood+coverage+Math.min(3,counts.soup||0)*4+[14,0,-20][city.policy]+(city.festival?10:0)+(builtProject(2)?10:0)+(counts.grand?12:0)-(deficit?30:0),0,100);
+ const mood=clamp(54+city.renewal+(city.wishCount>=10?5:0)+neighbourMood+civicMood()+a.wonderMood+coverage+Math.min(3,counts.soup||0)*4+[14,0,-20][city.policy]+(city.festival?10:0)+(builtProject(2)?10:0)+(counts.grand?12:0)-(deficit?30:0),0,100);
  const shift=mood<40?-2:mood>=80?3:mood>=65?1:0;
- const extra=2*(counts.academy||0)+(builtProject(1)?3:0)+(counts.grand?5:0);
+ const extra=(city.wishCount>=10?2:0)+2*(counts.academy||0)+(builtProject(1)?3:0)+(counts.grand?5:0);
  return {mood,neighbourMood,tax,residents,feeding,coverage,shift,extra,food:residents+feeding,harvest,seasonRate,business:Math.floor(trade*(builtProject(3)?1.15:1))}
 }
 function longGoals(){
  return [
- ['百业兴起',4000,[['建筑种类',Object.keys(stats.counts).filter(t=>!scenic(t)).length,35],['月制书籍',stats.supply.made[12],2],['月制家具',stats.supply.made[13],2]]],
- ['山川物产',5500,[['开发区域',districtCount(),5],['月产铁矿',stats.supply.made[5],10],['月采木材',stats.supply.made[4],10]]],
+ ['百业兴起',4000,[['建筑种类',Object.keys(stats.counts).filter(t=>!scenic(t)).length,35],['印书产能',stats.supply.throughput[12],2],['家具产能',stats.supply.throughput[13],2]]],
+ ['山川物产',5500,[['开发区域',districtCount(),5],['铁矿产能',stats.supply.throughput[5],10],['伐木产能',stats.supply.throughput[TIMBER],10]]],
  ['安居乐业',6600,[['城中人口',city.pop,450],['民心',stats.mood,80],['竣工工程',city.works.length,2]]],
  ['商旅云集',8000,[['专卖月收',stats.supply.retail,400],['竣工工程',city.works.length,4],['繁荣度',stats.rich,1400]]],
  ['万家灯火',12000,[['建成大明宫',count('grand'),1],['城中人口',city.pop,888],['繁荣度',stats.rich,2200]]]

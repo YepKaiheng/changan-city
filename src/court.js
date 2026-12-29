@@ -16,7 +16,8 @@ function newDecree(){
  const kind=city.gradual&&city.month===2&&!l.audit?0:choices[lot(choices.length)],d=decrees[kind],initial=d[3](),monthsLeft=12-city.month%12;
  const extra=Math.max(1,Math.ceil(d[4]*monthsLeft/12));
  const target=Math.min(initial+extra,d[6]||Infinity);
- l.audit={kind,target,due:city.month+monthsLeft-1,reward:480+Math.min(city.pop*3,2400),fine:100+Math.min(city.pop,700)}
+ const scale=city.quest>=7?Math.floor(Math.max(0,stats.income+stats.tax)/10):0;
+ l.audit={kind,target,due:city.month+monthsLeft-1,reward:480+Math.min(city.pop*3,2400)+scale*5,fine:100+Math.min(city.pop,700)+scale*3}
 }
 const incidents=[
  ['雨夜借瓦','一场急雨掀开了邻家的屋顶。天色已晚，孩子们挤在檐下等雨停，想借官仓的油布救急。',['连夜补屋',-110,0,7,'和邻居修好漏雨的屋顶'],['借出廊房',0,-16,3,'在官署廊下照料借宿的邻居']],

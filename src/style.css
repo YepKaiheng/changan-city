@@ -85,7 +85,10 @@ footer>*{pointer-events:auto}
 #mode,#toast{color:#ffe7b0;border-radius:7px;background:#163a36f5;border:1px solid #f8c770;box-shadow:0 0 0 2px #5b3b22,0 3px 12px #22160435;text-shadow:0 1px 2px #382219;white-space:nowrap}
 #mode{font-size:14px;padding:6px 7px 6px 14px;display:flex;align-items:center;gap:10px}
 #mode button{background:#8c3928;color:#ffe6ae;font-weight:600;border:1px solid #de955c;border-radius:5px;padding:2px 8px}
-#toast{top:calc(var(--pad) + var(--h) + 20px);left:50%;translate:-50%;padding:9px 18px;z-index:9;pointer-events:none}
+#toast{top:calc(var(--pad) + var(--h) + 20px);left:50%;translate:-50%;padding:9px 18px;z-index:6;pointer-events:none}
+body:has(#veil:not([hidden])) #toast{visibility:hidden}
+#modalNotice{margin:0 0 7px;font-size:15px;text-align:center;color:#28593d}
+#modalNotice.warn{color:#903121}
 #toast.warn{background:#903121}
 #tip{z-index:4;max-width:256px;padding:13px 17px;font-size:13px;line-height:1.55;pointer-events:none}
 #tip b{display:block;font:700 18px/1.5 var(--serif);margin-bottom:2px}

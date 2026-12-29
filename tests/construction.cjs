@@ -73,13 +73,23 @@ function test(){
  advance();assert.equal(city.stock[TIMBER],3);assert.equal(city.stock[STONE],7);
  console.log('通过：缺料先立工地、砍树开山、空车接货、运回入库、自动发料施工、跨月不重复扣料');
  fresh();delete city.land;delete city.cells[key(5,1)];delete city.cells[key(6,1)];
- const target=commission('home',8,2);recalc();steps(3);assert(target.blocked);
- assert(!target.who);for(const i of [5,6])city.cells[key(i,1)]=seedCell('road',i,1);
+ recalc();const balance=city.coin;
+ assert.match(problem('home',8,2),/铺路/);assert(!commission('home',8,2));assert.equal(city.coin,balance);
+ for(const i of [5,6])city.cells[key(i,1)]=seedCell('road',i,1);
+ recalc();const target=commission('home',8,2);
  recalc();steps();assert(target.who&&!target.blocked);
  assert(target.path.includes(doorAt(5,1)));delete city.cells[key(5,1)];recalc();assert(target.blocked);
  city.cells[key(5,1)]=seedCell('road',5,1);recalc();until(()=>!city.sites.length);
  assert.equal(at(8,2).t,'home');
- console.log('通过：无桥等候、断桥停运、复桥续建');
+ const before=[city.coin,city.stock[TIMBER],city.stock[STONE]];
+ const stuck=commission('home',8,0);assert(stuck);delete city.cells[key(5,1)];recalc();
+ assert(stuck.blocked);reload();
+ for(let i=0;i<3;i++){
+  before[0]+=stats.income;advance();
+  if(i<2)assert(orderHere(8,0))
+ }
+ assert(!orderHere(8,0));assert.deepEqual([city.coin,city.stock[TIMBER],city.stock[STONE]],before);
+ console.log('通过：未通路不收费、断桥停运、复桥续建、跨存档持续阻塞退钱退料');
  fresh();city.stock[TIMBER]=city.stock[STONE]=0;
  for(const [x,y,t] of [[-1,2,'lumber'],[2,2,'quarry']])city.cells[key(x,y)]=seedCell(t,x,y);
  recalc();check();assert.equal(city.sites.filter(j=>j.mill).length,2);
@@ -89,7 +99,9 @@ function test(){
  }
  const gains=city.sites.map(j=>[j.goods,j.qty]);steps(3);reload();
  until(()=>!city.sites.length);
- for(const [n,qty] of gains)assert.equal(city.stock[n],qty);
+ for(const [n,qty] of gains){
+  assert.equal(city.stock[n],qty);assert.equal(stats.supply.made[n],qty);assert.equal(stats.supply.stock[n],qty)
+ }
  recalc();assert.equal(city.sites.length,0);
  for(let i=0;i<2100;i++){
   tickCity(.2,2);
@@ -98,6 +110,34 @@ function test(){
  for(const n of [TIMBER,STONE])assert.equal(city.stock[n],stats.supply.capacity);
  assert.equal(city.sites.length,0);
  console.log('通过：两类工场按月派工、工人有名有岗、货到才结算、仓满停运');
+ fresh();delete city.land;
+ const put=(t,x,y)=>city.cells[key(x,y)]=seedCell(t,x,y);
+ const mill=put('lumber',-1,-2);city.stock[TIMBER]=0;
+ const sealed=newSite(3,-1,'lumber',0,0,TIMBER,6,doorOf(mill));
+ mill.batch=city.month;sealed.blocked=true;
+ put('warehouse',3,-2);put('quarry',2,-1);put('home',3,0);put('home',4,-1);
+ assert(forestHere(3,-1));reload();
+ const retry=city.sites.find(j=>j.mill===doorOf(mill));
+ assert(retry&&!retry.blocked&&retry.who);assert.notEqual(doorOf(retry),doorOf(sealed));
+ assert.equal(city.stock[TIMBER],0);until(()=>!city.sites.includes(retry));
+ assert.equal(city.stock[TIMBER],retry.qty);
+ console.log('通过：旧档采场被围自动改派、原采场树木保留，送抵才入库');
+ fresh();delete city.land;
+ for(const b of Object.values(city.cells))if(jobs[b.t])b.closed=true;
+ put('lumber',-1,-2);put('lumber',-2,2);put('mine',2,2);put('mine',0,5);
+ put('carpenter',-4,-1);put('print',2,-1);city.stock[5]=39;
+ for(const n of [TIMBER,12,13])city.stock[n]=40;
+ recalc();
+ assert.equal(stats.supply.made[5],1);assert.equal(stats.supply.limited[5],9);
+ for(const c of goals()[7][2].slice(1).concat(goals()[8][2].slice(1)))assert(c[1]>=c[2],c[0]);
+ assert.equal(stats.supply.made[TIMBER],0);assert.equal(stats.supply.made[12],0);assert.equal(stats.supply.made[13],0);
+ advance();assert.equal(stats.supply.made[5],0);assert.equal(stats.supply.throughput[5],10);
+ at(-1,-2).closed=true;recalc();assert.equal(stats.supply.throughput[TIMBER],6);
+ const legacy=dup(city);legacy.hoard=true;legacy.festival=2;
+ for(const k of ['received','nextFestival','keepRetail','wishCount','renewal'])delete legacy[k];
+ assert(valid(legacy));modernize(legacy);assert(legacy.keepRetail);assert.equal(legacy.nextFestival,legacy.month+5);
+ assert(!valid({...legacy,received:[0,-5]}));assert(!valid({...legacy,renewal:9}));
+ console.log('通过：第八、九令产能独立于仓容，停工不计入，旧版囤货、灯会和存档兼容');
  fresh();
  for(const x of [0,2])for(const y of [5,6,7])commission('home',x,y);
  recalc();assert.equal(crewTasks.size,4);steps(4);reload();until(()=>!city.sites.length);

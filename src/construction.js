@@ -72,7 +72,7 @@ function siteValid(s){
     !['wait','send','work'].includes(j.phase)||(j.lv?b?.lv!==j.lv||b.t!==j.t:!!b))return false;
    if(j.phase==='wait'&&j.who||j.delivered&&j.phase!=='work'||j.phase==='work'&&materialCost(j.t,j.lv).some(Boolean)!==j.delivered)return false
   }
-  if(j.done>buildTime(j)+.001)return false;
+  if(j.done>buildTime(j)+.001||j.stuckSince!==undefined&&(!Number.isSafeInteger(j.stuckSince)||j.stuckSince<0||j.stuckSince>s.month))return false;
   if(j.who){
    if(hands.has(j.who)||!s.life?.book?.[j.who]||s.life.book[j.who].died!==undefined)return false;
    hands.add(j.who);
@@ -97,7 +97,7 @@ function reserveOrder(j){
  j.phase=materialCost(j.t,j.lv).some(Boolean)?'send':'work';return true
 }
 function commission(t,x,y,b=null){
- if(orderHere(x,y)||b&&(b.lv>=3||at(x,y)!==b)||!b&&problem(t,x,y))return;
+ if(orderHere(x,y)||b&&(b.lv>=3||at(x,y)!==b||!linked(t,x,y))||!b&&problem(t,x,y))return;
  const cost=b?upgradeFee(b):fee(t,x,y);
  if(city.coin<cost)return;
  city.coin-=cost;
@@ -180,9 +180,9 @@ function sourceFor(j){
  }
  return choices.sort((a,b)=>distance(a,j)-distance(b,j))[0]
 }
-function dispatchMill(b){
+function dispatchMill(b,skip=null){
  const door=doorOf(b);
- if(b.batch===city.month||city.sites.some(j=>j.mill===door)||orderHere(b.x,b.y))return;
+ if(!skip&&b.batch===city.month||city.sites.some(j=>j.mill===door)||orderHere(b.x,b.y))return;
  const n=b.t==='lumber'?TIMBER:STONE;
  const qty=Math.min(stats.yields[key(b.x,b.y)].raw,stats.supply.capacity-city.stock[n]-incoming(n));
  if(qty<=0)return;
@@ -190,11 +190,11 @@ function dispatchMill(b){
  let plot=b;
  search:for(let r=1;r<=5;r++)for(let dx=-r;dx<=r;dx++)for(const dy of new Set([r-Math.abs(dx),Math.abs(dx)-r])){
   const x=b.x+dx,y=b.y+dy;
-  if(!harvestable(n,x,y))continue;
+  if(skip&&x===skip.x&&y===skip.y||!harvestable(n,x,y))continue;
   const path=laborPath(door,doorAt(x,y));if(!path.length||path.length>12)continue;
   plot={x,y};break search
  }
- b.batch=city.month;newSite(plot.x,plot.y,b.t,0,0,n,qty,door)
+ b.batch=city.month;return newSite(plot.x,plot.y,b.t,0,0,n,qty,door)
 }
 function assignSite(j){
  const role=jobRole(j),porter=role==='车夫',door=doorOf(j);
@@ -223,6 +223,7 @@ function assignSite(j){
  let path=laborPath(doorOf(from),door);
  if(!path.length&&from!==at(0,0))path=laborPath(doorAt(0,0),door);
  if(!path.length){j.blocked=true;return}
+ delete j.stuckSince;
  j.who=best.id;j.path=j.phase==='back'?path.reverse():path;j.pos=0;j.blocked=false;
  crewTasks.set(j.who,j)
 }
@@ -247,16 +248,34 @@ function reconcileSites(){
  }
  let changed=false;
  for(const j of city.sites)if(reserveOrder(j))changed=true;
- if(changed)lifeMap.stats=stats=calculate();
  for(const t of ['lumber','quarry'])for(const b of lifeMap.sites.get(t)||[])dispatchMill(b);
  lastShift=inShift();lastDispatch=lifeMap;
- if(!lastShift)return;
+ if(!lastShift){if(changed)lifeMap.stats=stats=calculate();return}
  let manual=0;
  for(const j of city.sites)if(!j.mill&&j.who)manual++;
- for(const j of city.sites){
+ for(const j of [...city.sites]){
   if(j.who||j.phase==='wait'||!j.mill&&manual>=4)continue;
-  assignSite(j);if(j.who&&!j.mill)manual++
+  assignSite(j);
+  if(j.who&&!j.mill)manual++;
+  if(!j.blocked)continue;
+  if(j.mill){
+   // 建筑围住了原采场。尚未开采的本批立即换址，已采下的货不能凭空入库。
+   const mill=lifeMap.posts.get(j.mill)?.b;
+   removeSite(j);
+   if(mill&&j.phase==='work'){
+    const retry=dispatchMill(mill,j);
+    if(retry)assignSite(retry)
+   }else log(label(j.t)+'的运路中断，本批木石未入库。下月重新派工。')
+  }else if(!j.goods){
+   j.stuckSince??=city.month;
+   if(city.month-j.stuckSince>=3){
+    removeSite(j,true);changed=true;
+    log(jobName(j)+'连续三个月无路可达，已撤单退回铜钱和建材。');
+    if(typeof tileset!=='undefined'){tileset.clear();viewKey=''}
+   }
+  }
  }
+ if(changed)lifeMap.stats=stats=calculate();
 }
 function crewStop(j){
  const d=Math.floor(j.pos),end=routeEnd(j);
@@ -269,7 +288,7 @@ function taskOf(id){return inShift()?crewTasks.get(id):null}
 function completeOrder(j){
  const {x,y,t,lv}=j;
  if(j.goods){
-  city.stock[j.goods]+=j.qty;
+  city.stock[j.goods]+=j.qty;city.received[j.goods===TIMBER?0:1]+=j.qty;
   if(typeof burst==='function'){
    const dest=pointOf(j.path.at(-1));burst(dest.x,dest.y,resources[j.goods]+' +'+j.qty,'#c0ffce')
   }
@@ -302,7 +321,7 @@ function tickSites(dt){
    j.pos=Math.min(j.path.length-1,j.pos+dt*step*(road?1.28:1));continue
   }
   if(j.phase==='work'){
-   j.done=Math.min(buildTime(j),j.done+dt);
+   j.done=Math.min(buildTime(j),j.done+dt*(j.goods?1:1+city.renewal*.04));
    if(j.done<buildTime(j))continue;
    if(j.goods)resourceReady(j);else{built.push(j);completeOrder(j)}
    dirty=true

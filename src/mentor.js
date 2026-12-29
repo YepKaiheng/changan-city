@@ -63,7 +63,7 @@ function suggestPlot(t,center=true){
  const choices=[];
  for(const b of stats.roads)for(const [dx,dy] of around){
   const x=b.x+dx,y=b.y+dy;
-  if(!inTown(x,y)||at(x,y)||orderHere(x,y)||river(x,y)||landAt(x,y)===PEAK)continue;
+  if(!inTown(x,y)||at(x,y)||orderHere(x,y)||river(x,y)||landAt(x,y)===PEAK||shore(t)&&!riverbank(x,y))continue;
   const d=Math.abs(x)+Math.abs(y);
   const nearWell=t==='field'&&stats.active.some(q=>q.t==='well'&&Math.max(Math.abs(x-q.x),Math.abs(y-q.y))<=2);
   choices.push({x,y,score:d+(nearWell?-7:0)+(x<0?1:0)+(y<0?2:0)})
