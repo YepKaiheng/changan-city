@@ -5,16 +5,13 @@ let directory,selectedResident=0,markedHouse=null;
 function updateCivic(){
  const l=city.life,a=l.audit,e=l.event,r=l.last;
  const news=r&&!r.read&&(!e||city.month%12===0)?'yearbook':e?'letter':'exam';
- const person=news==='letter'?resident(e.id):null;
- const recent=l.chronicle.find(([m,k])=>city.month-m<=4&&[0,1,2,5,7,8].includes(k));
- const wire=recent?resident(recent[2]).name+' · '+kinNames[recent[1]]:'亲友与家事';
  $('#civic').innerHTML='<button class="houseCount" data-do="census">'+pic('pop')+'户籍 '+register.inside.length+' 户</button>'+
  '<button class="waitingCount" data-do="visitors">候迁 '+register.outside.length+' 户</button>'+
  '<button data-do="'+news+'" class="dispatch '+(news==='exam'?'':'fresh')+'">'+
- (person?face(person):pic(news==='exam'?'book':'coin'))+'<span><b>'+
+ pic(news==='exam'?'book':news==='letter'?'garden':'coin')+'<span><b>'+
  (news==='exam'?'朝廷考核':news==='yearbook'?'岁报已到':'坊间来信')+'</b><small>'+
  (news==='exam'?decrees[a.kind][0]+' · 余'+(a.due-city.month+1)+'月':news==='yearbook'?'查看上年赏罚':incidents[e.kind][0])+'</small></span></button>'+
- '<button data-do="familyNews" class="familyWire">'+wire+' ›</button>'
+ '<button data-do="budget" class="budgetWire">钱粮与用工 ›</button>'
 }
 function houseInfo(b){
  if(!isHome(b.t))return '';
@@ -56,10 +53,10 @@ function findPeople(){
   if(matches.length>directory.amount)break
  }
  $('#matchesPeople').innerHTML=matches.slice(0,directory.amount).map(p=>{
-  const h=p.h,w=personalWish(p);
+  const h=p.h;
   return '<button data-do="readPerson'+p.id+'" class="personRow">'+face(p)+
    '<span><b>'+p.name+'</b><small>'+((taskOf(p.id)?jobRole(taskOf(p.id)):lifeMap.people.get(p.id)?.role)||p.trade)+' · '+(h[2]?h[2]+' 号':h[1]+' 人同行')+'</small></span><i>'+
-   (city.life.priority===h[0]?'优先':h[2]&&h[4]===city.month&&h[4]>h[3]?'新':w.ready&&!w.fulfilled?'愿':'')+'</i></button>'
+   (h[2]&&h[4]===city.month&&h[4]>h[3]?'新':'')+'</i></button>'
  }).join('')+(matches.length>directory.amount?button('morePeople','查看更多','light'):'');
  if(!matches.length){
   $('#personal').innerHTML='<h3>'+(q?'未查到此人':'城中暂无住户')+'</h3>'+actions(button('visitors','城门候迁'),button('cat0','建造住宅','light'));return
@@ -85,18 +82,17 @@ function readPerson(id){
  const p=resident(id),h=p.h,l=city.life,waiting=!h[2];
  for(const el of $$('.personRow'))el.classList.toggle('chosen',el.dataset.do==='readPerson'+id);
  const memory=l.memories.find(m=>m[0]===id),w=personalWish(p);
- const wish=w.fulfilled?'<div class="wishDone">已圆愿 · '+w.done+'。</div>':'<div class="wish"><span>心愿 · '+w.request+'</span>'+
-  (w.ready?button('fulfil','圆愿 +30 文'):button('wishPlan','需要'+label(w.type),'light'))+'</div>';
+ const wish=p.age<5?'':'<div class="wishDone">'+(w.fulfilled?'近况 · '+w.done:'心愿 · '+w.request)+'。</div>';
  const reason=stats.net+city.rice<0?'城中缺粮':register.largest<h[1]?'没有能住下全家的空房':stats.migration<h[1]?'本月迁入名额不足':'可在下月安家';
  $('#personal').innerHTML='<div class="personHero">'+face(p)+'<div><h3>'+p.name+'</h3><div>'+p.age+' 岁 · '+p.origin+' · '+(p.child?p.trade:'手艺　'+p.trade)+'</div><small>'+
   (waiting?'初见于'+civicDate(h[3]):civicDate(h[4])+' 落户')+'</small></div></div>'+
-  kinButton(p)+(waiting?'':residentSchedule(p))+'<p class="story">'+p.story+'</p>'+(waiting?'':wish+'<p>全城已圆愿 '+city.wishCount+' 次 · '+(city.wishCount>=10?'民心 +5，迁入上限 +2 已生效':'满 10 次永久增加 5 民心和 2 人迁入上限')+'</p>')+
+  kinButton(p)+(waiting?'':residentSchedule(p))+'<p class="story">'+p.story+'</p>'+(waiting?'':wish)+
   (memory?'<div class="memory">'+civicDate(memory[3])+'，'+incidents[memory[1]][2+memory[2]][4]+'。</div>':'')+
   '<div class="familyBlock"><b>'+addressOf(h)+'</b><div class="familyChips">'+
   Array.from({length:h[1]},(_,j)=>chip(personId(h,j))).join('')+'</div></div>'+
   (waiting?row('全家 '+h[1]+' 人',reason,reason.startsWith('可')?'good':'bad'):
   row('历年所得岁钱',val('coin',num(giftTotal(h,p.id))+' 文')))+
-  (waiting?actions(button('firstFamily',l.priority===h[0]?'取消优先':'优先安置此户'),button('cat0','建造住宅','light')):
+  (waiting?actions(button('cat0','建造住宅','light')):
   actions(button('locateHome','前往住处'),button('viewHome','查看住宅','light')))
 }
 function showPerson(id){
@@ -109,15 +105,15 @@ function letterPanel(){
  if(!e){
   const history=city.life.memories.slice(0,6);
   return '<div class="dispatchHead">'+pic('garden')+'<div><h3>坊间近事</h3>眼下街巷安静，暂时没有来信。</div></div>'+
-    (history.length?history.map(([id,k,i,m])=>'<div class="memory">'+civicDate(m)+' · '+incidents[k][0]+
-     '<p>'+resident(id).name+incidents[k][i+2][4]+'。</p>'+chip(id)+'</div>').join(''):'<p>居民会带来请求和机会。留意左侧的坊间来信，每封信会等你三个月。</p>')+actions(button('census','拜访居民'),button('eventSchool','事件演练','light'),button('logs','大事记','light'))
+    (history.length?history.map(([,k,i,m])=>'<div class="memory">'+civicDate(m)+' · '+incidents[k][0]+
+     '<p>'+incidents[k][i+2][0]+' · '+effectText(incidents[k][i+2])+'</p></div>').join(''):'<p>坊市会呈报城中事务。留意左侧的坊间来信，每封信会等你三个月。</p>')+actions(button('census','拜访居民'),button('eventSchool','事件演练','light'),button('logs','大事记','light'))
  }
- const d=incidents[e.kind],p=resident(e.id);
- return '<div class="dispatchHead">'+face(p)+'<div><h3>'+d[0]+'</h3>'+p.name+' · '+p.trade+'　剩 '+(e.end-city.month+1)+' 个月</div></div>'+
+ const d=incidents[e.kind];
+ return '<div class="dispatchHead">'+pic('garden')+'<div><h3>'+d[0]+'</h3>坊市公议　剩 '+(e.end-city.month+1)+' 个月</div></div>'+
  '<p class="letterBody">'+d[1]+'</p>'+
  '<div class="answers">'+d.slice(2).map((c,i)=>'<button data-do="resolve'+i+'" '+(!eventCostOk(c)?'disabled':'')+'><b>'+c[0]+'</b><span>'+effectText(c)+'</span>'+(eventCostOk(c)?'':'<small>钱粮不足</small>')+'</button>').join('')+'</div>'+
  '<p>现有 '+num(city.coin)+' 文、'+num(city.rice)+' 石。民心变化持续三个月。逾期由街坊自行处理，府库无收支。</p>'+
- actions(button('meet'+p.id,'看看来信人','light'),button('close','稍后再议','light'))
+ actions(button('ledger','查看城务','light'),button('close','稍后再议','light'))
 }
 function examPanel(){
  const a=city.life.audit,d=decrees[a.kind],value=d[3](),left=a.due-city.month+1;
@@ -135,14 +131,14 @@ function annualPanel(){
   const d=decrees[r.kind];
   prev='<h3>开元'+(r.year===1?'元':chinese(r.year))+'年 · 岁末结算</h3>'+group(
    row(d[0]+'　'+num(r.actual)+' / '+num(r.target),r.passed?'考核通过':'未达标',r.passed?'good':'bad'),
-   row('全年实收人丁税','+'+num(r.tax)+' 文'),row('朝廷赏罚',signed(r.passed?r.amount:-r.amount)+' 文'),
-   row(r.pop+' 人 · 每人领 '+r.per+' 文','−'+num(r.gifts)+' 文'),row('岁末合计',signed(r.tax+(r.passed?r.amount:-r.amount)-r.gifts)+' 文'))
+   row('全年实收人丁税','+'+num(r.tax)+' 文'),row('坊务俸钱','−'+num(r.pay||0)+' 文'),row('朝廷赏罚',signed(r.passed?r.amount:-r.amount)+' 文'),
+   row(r.pop+' 人 · 每人领 '+r.per+' 文','−'+num(r.gifts)+' 文'),row('拨往邻州',num(r.sent||0)+' 文 · '+num(r.sacks||0)+' 石'),row('岁末钱款合计',signed(r.tax+(r.passed?r.amount:-r.amount)-r.gifts-(r.pay||0)-(r.sent||0))+' 文'))
  }
- return prev+'<h3>'+dateText()+' · 人丁税与岁钱</h3>'+group(row('已记未收',val('coin',num(l.levy)+' 文')),row('本月应记 · '+policies[city.policy],num(stats.tax)+' 文'),row('按现有人口预计发放',num(l.gift*city.pop)+' 文'),row('岁钱与坊间事件带来的民心',signed(civicMood())))+
- '<p>选定每人岁钱。腊月末先收全年人丁税，结清考核奖惩，再给在城居民发钱。府库不足时按能负担的整数均分。</p>'+
+ return prev+'<h3>'+dateText()+' · 人丁税与岁钱</h3>'+group(row('已记未收',val('coin',num(l.levy)+' 文')),row('已记未发俸钱',num(city.finance.pay)+' 文'),row('本月应记 · '+policies[city.policy],num(stats.tax)+' 文'),row('按现有人口预计发放',num(l.gift*city.pop)+' 文'),row('岁钱与坊间事件带来的民心',signed(civicMood())))+
+ '<p>选定每人岁钱。腊月末收税、付俸、结清考核奖惩，再给在城居民发钱，最后按留存设置调拨。府库不足时按能负担的整数均分。</p>'+
  actions(...[0,2,5].map((n,i)=>button('gift'+n,(n?n+' 文':'不发')+' · 民心 +'+[0,4,9][i],l.gift===n?'selected':'light')))+
  '<p>实际发到每人 2 文或 5 文，来年民心分别增加 4 点或 9 点。新岁入城的住户从新年起计税。</p>'+
- actions(button('policy','调整赋税','light'),button('exam','查看考核'))
+ actions(button('budget','钱粮与用工'),button('policy','调整赋税','light'),button('exam','查看考核'))
 }
 function civicAction(a){
  if(Object.hasOwn(civicSections,a)){
@@ -155,22 +151,6 @@ function civicAction(a){
  if(a.startsWith('readPerson')){readPerson(+a.slice(10));return true}
  if(a==='morePeople'){
   const y=$('#matchesPeople').scrollTop;directory.amount+=48;findPeople();$('#matchesPeople').scrollTop=y;return true
- }
- if(a==='wishPlan'){
-  const t=personalWish(resident(selectedResident)).type;
-  openPicker(categories.findIndex(([,items])=>items.includes(t)));inspectPlan(t);return true
- }
- if(a==='fulfil'){
-  const p=resident(selectedResident),w=personalWish(p);
-  if(!w.ready||w.fulfilled)return true;
-  p.h[6]=(p.h[6]||0)|w.bit;city.coin+=30;city.wishCount++;
-  if(city.wishCount===10)log('十次圆愿，街坊口耳相传。民心永久 +5，每月迁入上限 +2。');
-  log(p.name+w.done+'，送来谢礼 30 文。');
-  stats=calculate();save();refresh();findPeople();return true
- }
- if(a==='firstFamily'){
-  const h=resident(selectedResident).h,l=city.life;
-  l.priority=l.priority===h[0]?0:h[0];settleHousing();save();directory=null;show('visitors');return true
  }
  if(a==='locateHome'||a==='viewHome'){
   const p=resident(selectedResident),u=register.homes.get(p.h[2]);

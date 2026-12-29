@@ -9,8 +9,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("长安不是一天建成的")]
 [assembly: AssemblyProduct("长安不是一天建成的")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 
 internal static class Entry {
     internal static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChanganCity");

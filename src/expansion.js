@@ -200,14 +200,16 @@ function makeSupply(active,yields,counts,plan){
  return {capacity,stock,made,used,throughput,limited,exports,retail,short:[...short]}
 }
 function festivalPlan(){
- const coin=Math.max(980,Math.ceil(stats.trade*1.1/10)*10),rice=Math.max(80,Math.ceil(city.pop*.35));
+ // 筹备时确定灯会规模，开市后恢复售货或新开店铺不能追补更高的灯会收益。
+ const coin=Math.max(980,Math.ceil(stats.trade*11/100)*10),rice=Math.max(80,Math.ceil(city.pop*.35));
+ const limit=city.festival?city.fairLimit??stats.fair:Math.floor(coin*5/11);
  const wait=Math.max(0,city.nextFestival-city.month);
  const reason=city.festival?'灯会举办中':wait?'还需筹备 '+wait+' 个月':city.coin<coin||city.rice<rice?'钱粮不足':'';
- return {coin,rice,reason}
+ return {coin,rice,reason,limit}
 }
 function renewalPlan(){
  const level=city.renewal,coin=3600*2**level,rice=300*(level+1),crew=15*(level+1);
- const reason=city.quest<7?'先完成第七令':level>=8?'八期已竣工':stats.free<crew?'空闲劳力不足':city.coin<coin||city.rice<rice?'钱粮不足':'';
+ const reason=city.quest<7?'先完成第七令':level>=8?'八期已竣工':stats.free+stats.services.crew<crew?'可调劳力不足':city.coin<coin||city.rice<rice?'钱粮不足':'';
  return {level,coin,rice,crew,reason}
 }
 function cityReport(a){
@@ -217,11 +219,17 @@ function cityReport(a){
  const harvest=Math.floor(grain*(seasonRate+(builtProject(0)?10:0))/100);
  const coverage=homes?Math.floor((amenities+healthy+protectedHomes)*9/homes):0;
  const deficit=city.rice+harvest<residents+feeding;
+ const crew=a.crew;
+ // 三人一石班饭，居民口粮和三个月的储备优先。俸钱在岁末从人丁税中结清。
+ const meals=Math.min(Math.ceil(crew/3),Math.max(0,city.rice+harvest-4*(residents+feeding)));
+ const pay=Math.ceil(crew*1.5);
+ // 旧城已取得的十次圆愿加成保留，不再要求玩家逐户办理。
+ const benefit=city.wishCount>=10?5:Math.min(5,Math.floor(crew/10));
  const neighbourMood=clamp(Math.round(((city.life?.yesterday?.mood??55)-55)/6),-6,6);
- const mood=clamp(54+city.renewal+(city.wishCount>=10?5:0)+neighbourMood+civicMood()+a.wonderMood+coverage+Math.min(3,counts.soup||0)*4+[14,0,-20][city.policy]+(city.festival?10:0)+(builtProject(2)?10:0)+(counts.grand?12:0)-(deficit?30:0),0,100);
+ const mood=clamp(54+city.renewal+benefit+neighbourMood+civicMood()+a.wonderMood+coverage+Math.min(3,counts.soup||0)*4+[14,0,-20][city.policy]+(city.festival?10:0)+(builtProject(2)?10:0)+(counts.grand?12:0)-(deficit?30:0),0,100);
  const shift=mood<40?-2:mood>=80?3:mood>=65?1:0;
- const extra=(city.wishCount>=10?2:0)+2*(counts.academy||0)+(builtProject(1)?3:0)+(counts.grand?5:0);
- return {mood,neighbourMood,tax,residents,feeding,coverage,shift,extra,food:residents+feeding,harvest,seasonRate,business:Math.floor(trade*(builtProject(3)?1.15:1))}
+ const extra=(benefit>=5?2:0)+2*(counts.academy||0)+(builtProject(1)?3:0)+(counts.grand?5:0);
+ return {mood,neighbourMood,tax,residents,feeding,coverage,shift,extra,food:residents+feeding+meals,pay,meals,benefit,harvest,seasonRate,business:Math.floor(trade*(builtProject(3)?1.15:1))}
 }
 function longGoals(){
  return [

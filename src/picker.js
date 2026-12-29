@@ -98,9 +98,9 @@ function previewPlan(){
  const d=data[t],j=jobs[t],why=pickerProblem(t);
  const samples=skins.map((name,i)=>'<button data-do="swatch'+i+'" class="sample '+(i===skin?'pick':'')+'" aria-pressed="'+(i===skin)+'"><img src="'+paintChoice(t,i)+'" alt="">'+name+'</button>').join('');
  const owned=Object.values(city.cells).filter(b=>b.t===t).length;
- const note=!why&&buildNeeds(t).why?'<div class="bad">'+buildNeeds(t).why+'，备齐后自动发车</div>':why?'<div class="bad">'+why+'</div>':site?siteEstimate(t):j&&stats.free<j[1]?'<div class="bad">劳力紧张，可去工坊调配人手</div>':'';
+ const note=!why&&buildNeeds(t).why?'<div class="bad">'+buildNeeds(t).why+'，备齐后自动发车</div>':why?'<div class="bad">'+why+'</div>':site?siteEstimate(t):j&&stats.free+stats.services.crew<j[1]?'<div class="bad">劳力紧张，可去工坊调配人手</div>':'';
  pane.innerHTML='<div class="selectedArt"><img src="'+paintChoice(t,skin)+'" alt=""><div><h3>'+label(t)+'</h3>'+val('coin',d[1]+' 文')+'<br>'+val('rich','+'+d[2])+'</div></div>'+
-  '<div class="needs">'+(scenic(t)?'景观 · 无须通路或招工':j?sectors[j[0]]+' · 用工 '+j[1]+' 人　空闲 '+stats.free+' 人':'无须招工')+'</div>'+
+  '<div class="needs">'+(scenic(t)?'景观 · 无须通路或招工':j?sectors[j[0]]+' · 用工 '+j[1]+' 人　可调 '+(stats.free+stats.services.crew)+' 人':serviceJobs[t]?'坊务按全城余力自动安排':'无须招工')+'</div>'+
   showConstructionCost(t)+'<p>'+d[4]+'</p><div class="samples">'+samples+'</div>'+
   (owned&&!site?actions(button('sitesOf-'+t,'已建 '+owned+' 座 · 定位与管理','light')):'')+
   '<div class="planBottom">'+note+

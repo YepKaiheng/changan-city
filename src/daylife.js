@@ -100,7 +100,7 @@ function dayAction(a){
   const t=a.slice(5);
   openPicker(categories.findIndex(([,items])=>items.includes(t)));inspectPlan(t);return true
  }
- if(a==='follow'){nextLesson(4);trackPerson(selectedResident);return true}
+ if(a==='follow'){trackPerson(selectedResident);return true}
  if(a==='office'){
   focus=lifeMap.people.get(selectedResident).work;show('building');return true
  }

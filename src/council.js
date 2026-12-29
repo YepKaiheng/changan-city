@@ -4,12 +4,46 @@ function lockText(t){
  if(t==='grand'&&city.quest>=requirement(t))return '先完成营造司的宫城营造';
  return '完成「'+goals()[requirement(t)-1]?.[0]+'」后可建造'
 }
+function budgetPanel(){
+ const s=stats,f=city.finance,l=city.life,crew=s.services.crew;
+ const plan=reservePlan(s,city.coin,city.rice),staffed=s.labor-s.free-crew;
+ const rows=[];
+ const roles=new Map();
+ for(const b of s.active){
+  const n=s.services.posts.get(key(b.x,b.y));
+  if(!n)continue;
+  const job=serviceJobs[b.t][0];roles.set(job,(roles.get(job)||0)+n)
+ }
+ for(const [name,n] of roles)rows.push(name+' '+n+' 人');
+ const meter=(n,k)=>'<i style="width:'+(s.labor?n*100/s.labor:0)+'%;background:'+k+'"></i>';
+ const options=['全部留存','常例赈济','优先赈济'];
+ const target=f.mode?group(
+  row('府库留存底线',Math.max(f.coin,plan.cash).toLocaleString()+' 文'),
+  row('粮仓留存底线',Math.max(f.rice,plan.grain).toLocaleString()+' 石'),
+  row('按当前结余试算赈济',num(plan.sent)+' 文 · '+num(plan.sacks)+' 石')):'';
+ return '<h3>全城用工 · '+s.labor+' 人</h3>'+
+  '<div class="staffBar">'+meter(staffed,'#2d7969')+meter(crew,'#a8492e')+meter(s.free,'#d19b41')+'</div>'+
+  '<div class="staffKey"><b>工坊 '+staffed+'</b><b>坊务 '+crew+'</b><b>机动 '+s.free+'</b></div>'+
+  (rows.length?'<details class="crewList"><summary>查看坊务分工</summary><p>'+rows.join('　')+'</p></details>':'')+
+  '<p>第三令后，工坊先招人。富余劳力可到学堂、医馆和街坊等处当值，每十人增加一点民心，最多五点。新工坊开张时自动调回。</p>'+
+  group(row('每月计俸 · 腊月结清',num(s.report.pay)+' 文'),row('每月班饭 · 先留三个月口粮',s.report.meals+' 石'),row('含税扣俸月收',signed(s.income+s.netTax)+' 文'),row('每月余粮',signed(s.net)+' 石',s.net<0?'bad':''))+
+  (city.keepRetail&&city.quest>=9?'<p class="bad">专卖店正在囤货。交付工程材料后可在工坊恢复售货。</p>':'')+
+  '<h3>岁末余钱与余粮</h3>'+
+  actions(...options.map((v,i)=>button('reserves'+i,v,i===f.mode?'selected':'light')))+
+  (city.quest<4?'<p>第四令后才开始调拨，现可预选。攒钱修大工程时可选「全部留存」。</p>':'')+
+  (f.mode?'<p>腊月先结税俸、考核与岁钱，再向邻州调拨。钱粮分别计算，仅将超过留存底线的部分拨出'+(f.mode===1?'九成':'全部')+'。留存底线取年初存量和城务储备中的较高值。实际以腊月结算后为准。</p>'+target:
+   '<p>岁末保留全部余钱余粮，适合筹备大型工程。班饭、俸钱与岁钱仍照常结算。</p>')+
+  (l.last?row('上年赈济',num(l.last.sent||0)+' 文 · '+num(l.last.sacks||0)+' 石'):'')+
+  row('累计善款折合',num(f.aid)+' 文 · 车速 +'+aidBonus()+'%')+
+  '<p>每石折两文。每满五千文，邻州协助维护驿路，车队加速 1%，上限 12%。</p>'+
+  actions(button('industry','调度工坊','light'),button('yearbook','查看岁报','light'),button('ledger','城务收支','light'))
+}
 function renewalPanel(){
  const {level,crew,coin,rice,reason}=renewalPlan();
- return '<h3>坊巷整修　'+level+' / 8 期</h3><p>每期从闲余劳力中临时召集人手，修好坊巷后归还。每期增加 1 点民心，建造和升级施工速度提升 4%。不影响运输和开采。</p>'+
+ return '<h3>坊巷整修　'+level+' / 8 期</h3><p>每期从机动劳力和坊务人员中临时召集人手，修好坊巷后归还。攒钱时可在「钱粮与用工」里选择全部留存。每期增加 1 点民心，建造和升级施工速度提升 4%。不影响运输和开采。</p>'+
   group(row('已获加成','民心 +'+level+' · 施工 +'+4*level+'%'),...(level<8?[
-   row('本期劳力 / 空闲',crew+' / '+stats.free+' 人'),row('钱粮预算',num(coin)+' 文 · '+num(rice)+' 石'),
-   actions(button('renewTown',reason||'拨款整修第'+chinese(level+1)+'期','',!!reason))]:[]))
+   row('本期劳力 / 可调',crew+' / '+(stats.free+stats.services.crew)+' 人'),row('钱粮预算',num(coin)+' 文 · '+num(rice)+' 石'),
+   actions(button('budget','钱粮与用工','light'),button('renewTown',reason||'拨款整修第'+chinese(level+1)+'期','',!!reason))]:[]))
 }
 function publicWorks(){
  return '<h3>长安营造司　'+city.works.length+' / 5</h3><p>用工坊积攒的材料兴建公共工程，效果永久保留。缺材料时可在工坊切换至囤货，并调整陶土和木材的用途。</p>'+
@@ -23,11 +57,11 @@ function publicWorks(){
 }
 function policyPanel(){
  const s=stats;
- return '<h3>民心 '+s.mood+' / 100</h3>'+group(row('每月人丁税',val('coin',s.tax+' 文')),row('医疗、巡守与便民覆盖','+'+s.report.coverage+' 民心'),row('民心对迁入上限的影响',signed(s.report.shift)+' 人'),row('当前迁入上限',s.migration+' 人/月'))+
+ return '<h3>民心 '+s.mood+' / 100</h3>'+group(row('每月人丁税',val('coin',s.tax+' 文')),row('坊务俸钱',s.report.pay+' 文'),row('坊务带来的民心','+'+s.report.benefit),row('医疗、巡守与便民覆盖','+'+s.report.coverage+' 民心'),row('民心对迁入上限的影响',signed(s.report.shift)+' 人'),row('当前迁入上限',s.migration+' 人/月'))+
  '<p>每人每月记税 1、2 或 3 文，腊月末统一入库。轻徭使民心增加 14，重税减少 20。民心达到 65 或 80，迁入上限分别提高 1 人或 3 人。低于 40 时减少 2 人。</p>'+
  row('岁钱与坊间事件',signed(civicMood())+' 民心')+row('昨日街坊心情',signed(s.report.neighbourMood)+' 民心')+actions(button('day','查看街坊心声','light'))+actions(button('yearbook','岁末发钱 · 每人 '+city.life.gift+' 文','light'))+
  actions(...policies.map((t,i)=>button('tax'+i,t,i===city.policy?'selected':'light')))+
- '<h3>时令与民生</h3>'+group(row(seasonName()+'季粮食产量系数',s.report.seasonRate+'%'),row('御河疏浚',builtProject(0)?'产量 +10%':'未竣工'),row('每月居民口粮',s.report.residents+' 石'),row('店铺与粥棚用粮',s.report.feeding+' 石'))+
+ '<h3>时令与民生</h3>'+group(row(seasonName()+'季粮食产量系数',s.report.seasonRate+'%'),row('御河疏浚',builtProject(0)?'产量 +10%':'未竣工'),row('每月居民口粮',s.report.residents+' 石'),row('店铺与粥棚用粮',s.report.feeding+' 石'),row('坊务班饭',s.report.meals+' 石'))+
  '<p>秋收增加两成，冬季减产两成。建医馆、望楼、浴堂、武候铺覆盖住宅，或搭粥棚、办灯会都能提高民心。缺粮会减少 30 点民心。</p>'+
  actions(button('ledger','城务','light'),button('works','营造司'))
 }
@@ -65,7 +99,11 @@ function councilAction(a){
   }
   return true
  }
- if(a==='works'||a==='policy'){show(a);return true}
+ if(/^reserves[0-2]$/.test(a)){
+  const top=$('#body').scrollTop;
+  city.finance.mode=Number(a.at(-1));save();show('budget');$('#body').scrollTop=top;return true
+ }
+ if(a==='budget'||a==='works'||a==='policy'){show(a);return true}
  const i=+a.slice(-1);
  if(a==='bricksFirst'||a==='furnitureFirst'){
   let top=$('#body').scrollTop;city[a]=!city[a];stats=calculate();refresh();save();show('industry');$('#body').scrollTop=top;return true
@@ -97,8 +135,9 @@ function inventory(){
   return '<tr><td>'+k+'</td><td>'+city.stock[i]+'</td><td>'+z.throughput[i]+'</td><td class="'+(full?'bad':'')+'">'+signed(z.made[i])+'</td><td>'+signed(-z.used[i])+'</td><td>'+z.stock[i]+'</td></tr>'
  }).join('');
  const capped=products.flatMap((k,i)=>z.limited[i]?[k+'少产 '+z.limited[i]+' 份']:city.stock[i]>=z.capacity&&z.throughput[i]?[k+'已满']:[]);
- return actions(button('sites','工地与车队 · '+city.sites.length),button('depot','建材库 · 伐木、开山与贸易','light'))+'<h3>人手 '+(s.labor-s.free)+' / '+s.labor+'　空闲 '+s.free+' 人</h3>'+
- '<p>每百人中有 '+(builtProject(2)?70:65)+' 名劳力。选择优先招工的行业。按钮显示在岗人数和需求人数。</p>'+
+ return actions(button('sites','工地与车队 · '+city.sites.length),button('depot','建材库 · 伐木、开山与贸易','light'))+'<h3>人手 '+(s.labor-s.free)+' / '+s.labor+'　机动 '+s.free+' 人</h3>'+
+ actions(button('budget','钱粮与用工 · 坊务 '+s.services.crew+' 人','light'))+
+ '<p>每百人中至多有 '+(builtProject(2)?70:65)+' 名劳力。下面显示在岗和需求人数，点击选择优先招工的行业。坊务人员可自动转入工坊。</p>'+
  actions(...sectors.map((a,i)=>button('priority'+i,a+' '+s.staff[i]+'/'+s.demand[i],i===city.priority?'selected':'light')))+
  (s.idle.size?'<p class="bad">'+s.idle.size+' 处缺工。可调整招工顺序，或让其他店铺停工。</p>':'')+
  '<h3>售货安排</h3><p>商行经营绢帛和瓷器，专卖店经营书籍、家具等。分别点击可切换囤货和售货。</p>'+

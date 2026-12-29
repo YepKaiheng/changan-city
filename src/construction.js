@@ -318,7 +318,7 @@ function tickSites(dt){
   if(!routeEnd(j)){
    const q=pointOf(j.path[Math.floor(j.pos)+1]),road=kind(q.x,q.y)==='road';
    const step=j.phase==='work'?2.4:Math.min(1.7,(j.path.length-1)/(j.phase==='pick'?1.9:3.1));
-   j.pos=Math.min(j.path.length-1,j.pos+dt*step*(road?1.28:1));continue
+   j.pos=Math.min(j.path.length-1,j.pos+dt*step*(road?1.28:1)*(j.phase==='work'?1:1+aidBonus()/100));continue
   }
   if(j.phase==='work'){
    j.done=Math.min(buildTime(j),j.done+dt*(j.goods?1:1+city.renewal*.04));

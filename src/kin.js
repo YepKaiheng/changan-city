@@ -114,7 +114,7 @@ function marryPair(t){
  l.families.push(h);u.free-=2;u.families.push(h);
  register.byPerson.set(a,h);register.byPerson.set(b,h);
  pa.mate=b;pb.mate=a;pa.since=pb.since=city.month;t[3]=0;
- recordLife(1,a,b);log(resident(a).name+'与'+resident(b).name+'成亲，在'+h[2]+'号安家。');
+ recordLife(1,a,b);
  return true
 }
 function newborn(id,h,p){
@@ -123,7 +123,7 @@ function newborn(id,h,p){
  h[7].push(child);h[1]++;u.free--;city.pop++;
  l.book[child]={born:city.month,female:!!(mix32(child+l.seed)&1),parents:[other,id],bornHere:true,clan:bioOf(other).clan??Math.floor(other/4)-1,carry:-h[5]};
  nameBaby(child);register.byPerson.set(child,h);delete p.due;p.lastBaby=city.month;
- recordLife(2,child,id);log(resident(id).name+'家添了孩子，取名'+resident(child).name+'。')
+ recordLife(2,child,id);
 }
 function prepareBirths(){
  const l=city.life;
@@ -150,7 +150,6 @@ function prepareBirths(){
 function passAway(id){
  const l=city.life,p=bioOf(id),h=familyOf(id);
  if(!h||p.died!==undefined)return;
- const name=resident(id).name;
  if(p.mate){
   const partner=bioOf(p.mate);
   partner.widowed=id;p.spouseAtDeath=p.mate;
@@ -161,7 +160,7 @@ function passAway(id){
  if(h[2])city.pop--;
  releaseMember(h,id);register.byPerson.delete(id);
  if(l.event?.id===id){l.event=null;l.nextEvent=city.month+1}
- recordLife(5,id);log(name+'辞世，享年'+yearsOld(p)+'岁。')
+ recordLife(5,id);
 }
 function careNear(h){
  const b=register.homes.get(h[2])?.b;
@@ -171,6 +170,7 @@ function healthMonth(){
  const l=city.life;
  for(const [id,h] of [...register.byPerson]){
   const p=bioOf(id),years=yearsOld(p),salt=mix32(id+l.seed+city.month*337);
+  if(city.month-p.born===16*12)h[6]=(h[6]||0)&~(1<<slotOf(h,id));
   if((city.month-p.born)%12===0&&h[2]){
    if(years===18)recordLife(7,id);
    if(years===65)recordLife(8,id)
@@ -244,7 +244,7 @@ function socialMonth(){
   if(paired.has(a)||paired.has(b)||v<42||yearsOld(pa)<18||yearsOld(pb)<18||Math.abs(pa.born-pb.born)>12*18||
     related(a,b)||familyOf(a)===familyOf(b)||mix32(a*331+b*271+l.seed)%100>=64)continue;
   t[3]=city.month;paired.add(a);paired.add(b);
-  recordLife(0,a,b);log(resident(a).name+'与'+resident(b).name+'情投意合，结为恋人。')
+  recordLife(0,a,b);
  }
 }
 function kinMonth(){
@@ -254,5 +254,15 @@ function kinMonth(){
    newborn(id,h,p);break
   }
  }
- healthMonth();socialMonth()
+ healthMonth();socialMonth();
+ // 由居民自己达成心愿。同一人换户时，releaseMember 会连同记录一起迁移。
+ for(const h of city.life.families)if(h[2]&&city.month-h[4]>=2){
+  for(let i=0;i<h[1];i++){
+   const id=personId(h,i);
+   if((h[6]||0)&1<<i||bioOf(id).ill!==undefined||yearsOld(bioOf(id))<5)continue;
+   if(mix32(city.life.seed+id*41+city.month*71)%6)continue;
+   const w=personalWish(resident(id));
+   if(w.ready)h[6]=(h[6]||0)|w.bit
+  }
+ }
 }

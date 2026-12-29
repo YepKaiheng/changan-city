@@ -102,6 +102,7 @@ function valid(s){
   if(!r||s.quest!==12||typeof r.elder!=='string'||r.elder.length>40||r.month>s.month||
    ![r.month,r.pop,r.families,r.rich,r.buildings,r.views,r.works,r.age].every(n=>Number.isSafeInteger(n)&&n>=0))return false
  }
+ if(s.fairLimit!==undefined&&(!s.festival||!Number.isSafeInteger(s.fairLimit)||s.fairLimit<0))return false;
  if(s.festival!==undefined&&![0,1,2,3].includes(s.festival))return false;
  if(s.sunTime!==undefined&&(!Number.isFinite(s.sunTime)||s.sunTime<0||s.sunTime>Number.MAX_SAFE_INTEGER))return false;
  if(!['coin','rice','month','pop','quest','orders','lastOrder'].every(n=>Number.isSafeInteger(s[n])&&s[n]>=(n==='lastOrder'?-1:0))||!Number.isFinite(s.part)||!(s.part>=0&&s.part<DURATION)||s.quest>12||!extensionValid(s)||!guideValid(s))return false;
@@ -201,19 +202,22 @@ function calculate(plan=null){
  const views=findWonders(active,yields,live,neighbor),extra=views.total;
  trade+=supply.exports+supply.retail+extra.coin;
  rich+=extra.rich;grain+=extra.grain;migration+=extra.migration;
- const report=cityReport({homes,amenities,counts,healthy,protectedHomes,grain,trade,feeding,wonderMood:extra.mood});
+ const report=cityReport({crew:labor.services.crew,homes,amenities,counts,healthy,protectedHomes,grain,trade,feeding,wonderMood:extra.mood});
  const {tax,food,mood,harvest,business}=report;
  migration=Math.max(1,migration+Math.floor(healthy/3)+report.shift+report.extra+(city.festival?4:0));
  if(builtProject(1))rich+=45;
- const fair=city.festival?Math.floor(business*.5):0,income=30+business+fair-upkeep;
- return {counts,views,live,roads:roads.slice(4),active,connected,off,yields,upgrades,tax,food,trade:business,fair,upkeep,cap,rich,grain:harvest,income,net:harvest-food,migration,...labor,supply,healthy,protectedHomes,mood,report,hasGrand:list.some(b=>b.t==='grand')};
+ const fair=city.festival?Math.min(city.fairLimit??Infinity,Math.floor(business*.5)):0;
+ const freight=city.quest>=3?Math.floor(Math.max(0,business-upkeep-200)*.2):0;
+ upkeep+=freight;
+ const income=30+business+fair-upkeep,netTax=tax-report.pay;
+ return {counts,views,live,roads:roads.slice(4),active,connected,off,yields,upgrades,tax,netTax,freight,food,trade:business,fair,upkeep,cap,rich,grain:harvest,income,net:harvest-food,migration,...labor,supply,healthy,protectedHomes,mood,report,hasGrand:list.some(b=>b.t==='grand')};
 }
 const count=t=>stats.counts[t]||0;
 function goals(){
  return [
   ['安居长安',300,[['建造民居',count('home'),6],['城中人口',city.pop,50]]],
   ['五谷丰登',450,[['每月产粮',stats.grain,105],['升级次数',stats.upgrades,3]]],
-  ['东西两市',650,[['开设集市',count('market'),4],['商队订单',city.orders,2],['含税月收',stats.income+stats.tax,450]]],
+  ['东西两市',650,[['开设集市',count('market'),4],['商队订单',city.orders,2],['含税月收',stats.income+stats.netTax,450]]],
   ['诗书满城',900,[['开设学堂',count('school'),3],['城中人口',city.pop,120],['繁荣度',stats.rich,270]]],
   ['万国来朝',1500,[['城中人口',city.pop,200],['繁荣度',stats.rich,500],['商队订单',city.orders,4]]],
   ['丝路通商',2000,[['经营码头',count('wharf'),1],['丝路货单',city.silkOrders,2],['商行售货',stats.supply.exports,160]]],

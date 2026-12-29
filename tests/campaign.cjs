@@ -7,8 +7,18 @@ const stubs=['siteAction','materialAction','kinAction','worldAction','trainingAc
 const roads=read('paving').match(/^function newRoad.*$/m)[0];
 let seed=1732;
 const rng=Object.assign(Object.create(Math),{random:()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)});
-Function('assert','Math',[logic,roads,buttons,...stubs,'function refresh(){syncRoutines()}','function finish(){stats=calculate();settleHousing();refresh()}','('+campaign.toString()+')()'].join('\n'))(assert,rng);
+const controls={pace:process.argv.includes('--slow')?2:process.argv.includes('--sell')?1:0,sell:process.argv.includes('--sell'),years:process.argv.includes('--five-years')?5:0};
+Function('assert','Math','controls',[logic,roads,buttons,...stubs,'function refresh(){syncRoutines()}','function finish(){stats=calculate();settleHousing();refresh()}','('+campaign.toString()+')()'].join('\n'))(assert,rng,controls);
 function campaign(){
+ function report(){
+  const {labor,free,services,idle}=stats;
+  const hands=city.life.posts;
+  assert.equal(hands.length,labor-free);assert.equal(new Set(hands.map(p=>p[0])).size,hands.length);
+  assert.equal(hands.filter(([,door])=>{const {x,y}=pointOf(door);return services.posts.has(key(x,y))}).length,services.crew);
+  assert.equal(stats.food,stats.report.residents+stats.report.feeding+stats.report.meals);
+  assert(stats.report.pay<=stats.tax);assert(valid(city));
+  console.log('  城况',city.month,city.pop,city.coin,city.rice,services.crew,free,labor,Math.round(free*100/labor)+'%',idle.size)
+ }
  city=newCity(newLand('营建记',5));stats=calculate();initHouseholds();refresh();
  const status=()=>JSON.stringify([city.month,city.coin,city.rice,stats.free,goals()[city.quest],city.stock]);
  function wait(test,hint,months=48){
@@ -51,22 +61,25 @@ function campaign(){
   return stats.active.filter(h=>isHome(h.t)&&near(h,{x,y})&&!stats.active.some(c=>c.t===t&&near(c,h))).length
  }
  function groupBuild(...list){
+  const start=city.month;
   const work=list.map(t=>Array.isArray(t)?build(...t):build(t));
   wait(()=>work.every(j=>!city.sites.includes(j)),'施工 '+work.map(j=>j.t));
-  for(const j of work)assert.equal(at(j.x,j.y)?.t,j.t)
+  for(const j of work)assert.equal(at(j.x,j.y)?.t,j.t);
+  wait(()=>city.month>=start+controls.pace*work.length,'分期施工',140)
  }
  function repeat(t,n){groupBuild(...Array(n).fill(t))}
  function trade(n){while(city.orders<n){wait(canTrade,'订单');action('order')}}
  function claim(n){
   assert.equal(city.quest,n-1);wait(()=>done(goals()[city.quest]),'营建令 '+n,80);
   const q=goals()[city.quest];action('claim');assert.equal(city.quest,n);
-  assert(valid(city),'存档 '+n);
+  assert(valid(city),'存档 '+n);report();
   console.log(n,q[0],city.month+' 月',q[2].map(([k,v])=>k+v).join(' '))
  }
  function fund(n){
   wait(()=>buy(TIMBER,projects[n][2].find(([i])=>i===TIMBER)?.[1]||0)&&!projectProblem(n),'工程 '+n);
   action('fund'+n);assert(builtProject(n))
  }
+ console.log('  城况 月份 人口 府库 存粮 坊务 机动 劳力 机动占比 缺工建筑');
  groupBuild('home','home');claim(1);
  groupBuild(...stats.active.filter(b=>b.t==='field'),'field','field','field');claim(2);
  groupBuild('market','market','home','home','home','home','lumber','quarry');trade(2);claim(3);
@@ -83,13 +96,18 @@ function campaign(){
  claim(7);
  groupBuild(['mine',1],['lumber',3],['range',2],['range',4],'paper','paper','paper','print','smith','smith','carpenter','brick','academy','library','veg','soup','soup','fire','bath','granary','orchard','lantern');
  claim(8);claim(9);
- repeat('range',8);repeat('manor',12);action('tax0');fund(0);fund(1);claim(10);
+ repeat('range',8);repeat('manor',12);action('tax0');fund(0);fund(1);claim(10);if(controls.sell)action('tax1');
  groupBuild('herb','herb','tonic','apiary','teaFarm','dryer','exchange','bookshop','furnisher','pharmacy','candy','teastore','ironshop');
  action('keepRetail');fund(2);fund(3);repeat('tower',9);action('keepRetail');claim(11);
  action('keepRetail');repeat('range',9);repeat('manor',22);repeat('tower',14);
- fund(4);groupBuild('grand');claim(12);
+ fund(4);groupBuild('grand');if(controls.sell)action('keepRetail');claim(12);
  assert.equal(city.quest,goals().length);assert.equal(city.ending.pop,city.pop);
  const won=city.ending.month;wait(()=>city.month>won,'通关后继续经营');
+ for(let y=1;y<=controls.years;y++){
+  wait(()=>city.month>=won+12*y,'通关后第 '+y+' 年');report();
+  assert(city.coin>0&&city.rice>0&&city.pop>=888);
+  assert(stats.free<stats.labor*.35&&stats.free>=stats.labor*.09);assert.equal(stats.idle.size,0)
+ }
  assert.equal(city.ending.month,won);assert(valid(city));
  console.log('通过：从新城完成十二令并逐令验证存档')
 }

@@ -48,7 +48,7 @@ function arrangeJobs(){
  }
  function employ(a,post){
   if(!post||!pool.has(a)||post.crew.length>=post.size)return;
-  a.job=post.b;a.role=workingRoles[a.job.t];a.slot=post.crew.length;
+  a.job=post.b;a.role=workingRoles[a.job.t]||serviceJobs[a.job.t][0];a.slot=post.crew.length;
   post.crew.push(a);pool.delete(a)
  }
  // 保留仍有效的岗位。空缺优先找手艺相符的街坊，同等条件就近上工。
@@ -113,7 +113,8 @@ function syncRoutines(){
   map.doors.set(b,door);
   if(!map.sites.has(b.t))map.sites.set(b.t,[]);
   map.sites.get(b.t).push(b);
-  if(jobs[b.t])map.posts.set(doorOf(b),{b,size:jobs[b.t][1],crew:[]})
+  const size=jobs[b.t]?.[1]||stats.services.posts.get(key(b.x,b.y));
+  if(size)map.posts.set(doorOf(b),{b,size,crew:[]})
  }
  arrangeJobs();planResidents(day);
  for(const a of map.people.values()){
@@ -169,7 +170,7 @@ function itinerary(a){
   const end=time+Math.min(limit,.35+(route.length-1)*(.23+noise(7)*.11));
   plan.push({start:time,end,kind:'walk',text,site:to,route});time=end;where=to
  }
- const early=job&&jobs[job.t][0]===0;
+ const early=job&&jobs[job.t]?.[0]===0;
  const leave=child?7+noise(1):early?5.8+noise(1)*1.3:6.2+noise(1)*2.3;
  stay(leave,'home','在家歇息');
  walk(work,child?'去'+label(work.t)+'上学':job?'去'+label(work.t)+'上工':'去'+label(work.t)+'办事',3.2);

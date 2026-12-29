@@ -39,9 +39,7 @@ function relationStatus(id){
  return parts.join(' · ')||(yearsOld(p)<5?'幼童':'未成年')
 }
 function kinButton(p){
- const a=bioOf(p.id),sick=a.ill!==undefined&&p.h?.[2];
- return '<div class="kinside"><b>'+relationStatus(p.id)+'</b>'+button('kin-'+p.id,'关系网','light')+
-  (sick?button('heal-'+p.id,'请郎中 20 文','',city.coin<20):'')+'</div>'
+ return '<div class="kinside"><b>'+relationStatus(p.id)+'</b>'+button('kin-'+p.id,'关系网','light')+'</div>'
 }
 function familyEvents(id=0){
  const l=city.life;
@@ -65,7 +63,7 @@ function familyNews(){
   (dating.length?'<h3>两情相悦</h3>'+dating.slice(0,8).map(([a,b,,m])=>'<div class="kinCouple">'+list([a,b])+'<span>'+
    (city.month-m<6?'相恋 '+(city.month-m)+' 个月':!canLeaveHome(a)||!canLeaveHome(b)?'照看家人':!matchHome(a,b)?'需要婚房':'准备成家')+'</span></div>').join(''):'')+
   (sick.length?'<h3>在家休养</h3>'+list(sick):'')+(babies.length?'<h3>家有喜事</h3>'+list(babies):'')+
-  '<p>成年街坊经常相遇，会逐渐熟悉。恋人交往至少半年，有合适住处才会成亲。添丁要有空床和口粮。医馆可照料三格内的住户，病中也可请郎中上门。</p>'+
+  '<p>成年街坊经常相遇，会逐渐熟悉。恋人交往至少半年，有合适住处才会成亲。添丁要有空床和口粮。医馆会自动照料三格内的住户。亲友往来与婚育由居民自己决定。</p>'+
   actions(button('census','查看户籍'),button('cat0','增建住宅','light'))+'<h3>家事簿</h3>'+familyEvents()
 }
 function familyNetwork(){
@@ -90,7 +88,7 @@ function familyNetwork(){
   '<p>点击头像查看对方的关系网。红线为伴侣，棕线为亲属，绿虚线为街坊。数字为亲密度。</p>'+
   (bio.ill!==undefined?'<p>预计还要休养 '+Math.max(1,bio.recover-city.month)+' 个月，医馆覆盖后能提早康复。</p>':'')+
   actions(kinHistory.length?button('kinBack','上一个人','light'):'',p.h?button('meet'+id,'个人档案'):'',
-   bio.ill!==undefined&&a?button('heal-'+id,'请郎中 20 文','',city.coin<20):'',button('familyNews','全城家事','light'))+
+   button('familyNews','全城家事','light'))+
    '<h3>个人记事</h3>'+familyEvents(id)
 }
 function kinAction(a){
@@ -100,14 +98,6 @@ function kinAction(a){
   if(menu!=='network')kinHistory=[];else kinHistory.push(kinFocus);
   if(kinHistory.length>48)kinHistory.shift();
   kinFocus=+a.slice(4);show('network');return true
- }
- if(a.startsWith('heal-')){
-  const id=+a.slice(5),p=bioOf(id);
-  if(p?.ill!==undefined&&familyOf(id)?.[2]&&city.coin>=20){
-   delete p.ill;delete p.recover;city.coin-=20;recordLife(4,id);
-   finish();showPerson(id);toast(resident(id).name+'已康复')
-  }
-  return true
  }
  return false
 }

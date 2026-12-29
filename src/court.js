@@ -16,7 +16,7 @@ function newDecree(){
  const kind=city.gradual&&city.month===2&&!l.audit?0:choices[lot(choices.length)],d=decrees[kind],initial=d[3](),monthsLeft=12-city.month%12;
  const extra=Math.max(1,Math.ceil(d[4]*monthsLeft/12));
  const target=Math.min(initial+extra,d[6]||Infinity);
- const scale=city.quest>=7?Math.floor(Math.max(0,stats.income+stats.tax)/10):0;
+ const scale=city.quest>=7?Math.floor(Math.max(0,stats.income+stats.netTax)/10):0;
  l.audit={kind,target,due:city.month+monthsLeft-1,reward:480+Math.min(city.pop*3,2400)+scale*5,fine:100+Math.min(city.pop,700)+scale*3}
 }
 const incidents=[
@@ -39,10 +39,9 @@ function eventCostOk(c){return city.coin+c[1]>=0&&city.rice+c[2]>=0}
 function decideIncident(i){
  const l=city.life,e=l.event;if(!e)return false;
  const c=incidents[e.kind][2+i];if(!c||!eventCostOk(c))return false;
- const who=resident(e.id);
  city.coin+=c[1];city.rice+=c[2];l.goodwill=c[3];l.until=city.month+3;
- l.memories.unshift([e.id,e.kind,i,city.month]);l.memories.length=Math.min(l.memories.length,80);
- log(who.name+c[4]+'。'+effectText(c));l.event=null;l.nextEvent=city.month+3+lot(3);
+ l.memories.unshift([0,e.kind,i,city.month]);l.memories.length=Math.min(l.memories.length,80);
+ log('坊间「'+incidents[e.kind][0]+'」选用「'+c[0]+'」。'+effectText(c));l.event=null;l.nextEvent=city.month+3+lot(3);
  return true
 }
 function effectText(c){
@@ -56,36 +55,40 @@ function rollIncident(){
  }
  if(l.event||city.month<l.nextEvent||!register.inside.length)return;
  const pool=incidents.map((_,i)=>i).filter(i=>i!==l.previous&&(i!==9||season()===3));
- const kind=pool[lot(pool.length)],h=register.inside[lot(register.inside.length)];
- const id=personId(h,lot(Math.min(h[1],2)));
- l.previous=kind;l.event={id,kind,end:city.month+2};
- log(resident(id).name+'来报「'+incidents[kind][0]+'」。三个月内可前往坊间处理。');
+ const kind=pool[lot(pool.length)];
+ l.previous=kind;l.event={id:0,kind,end:city.month+2};
+ log('坊间来报「'+incidents[kind][0]+'」。三个月内可前往坊间处理。');
  toast('坊间来信 · '+incidents[kind][0])
 }
 function yearEnd(){
  const l=city.life,a=l.audit,actual=decrees[a.kind][3](),passed=actual>=a.target;
- const tax=l.levy;city.coin+=tax;l.levy=0;
+ const f=city.finance,tax=l.levy,pay=f.pay;
+ city.coin+=tax-pay;l.levy=f.pay=0;
  const amount=passed?a.reward:Math.min(a.fine,city.coin);
  city.coin+=passed?amount:-amount;
  const per=city.pop?Math.min(l.gift,Math.floor(city.coin/city.pop)):0;
  const gifts=per*city.pop;city.coin-=gifts;
  for(const h of register.inside)h[5]+=per;
- l.last={year:1+Math.floor(city.month/12),tax,pop:city.pop,per,gifts,amount,kind:a.kind,passed,actual,target:a.target,read:false};
- log('岁末收税 '+tax+' 文，发岁钱 '+gifts+' 文。朝廷考核「'+decrees[a.kind][0]+'」'+(passed?'通过，赏':'未达，罚')+amount+' 文。')
+ const {sent,sacks}=reservePlan(stats,city.coin,city.rice);
+ city.coin-=sent;city.rice-=sacks;
+ f.coin=city.coin;f.rice=city.rice;f.aid+=sent+2*sacks;
+ if(sent||sacks)log('邻州收到 '+num(sent)+' 文、'+num(sacks)+' 石赈济，见岁报。');
+ l.last={year:1+Math.floor(city.month/12),tax,pay,sent,sacks,pop:city.pop,per,gifts,amount,kind:a.kind,passed,actual,target:a.target,read:false};
+ log('岁末收税 '+num(tax)+' 文，付俸 '+num(pay)+' 文，发岁钱 '+num(gifts)+' 文。朝廷考核「'+decrees[a.kind][0]+'」'+(passed?'通过，赏':'未达，罚')+amount+' 文。')
 }
 function civicMonth(hungry){
  const annual=city.month%12===11;
- city.life.levy+=stats.tax;
+ city.life.levy+=stats.tax;city.finance.pay+=stats.report.pay;
  if(annual)yearEnd();
  if(!hungry)prepareBirths();
  const move=migrationMonth(hungry);
  city.month++;regrowForest();kinMonth();
- if(city.festival&&!--city.festival)log('灯会圆满落幕，坊市恢复日常。');
+ if(city.festival&&!--city.festival){delete city.fairLimit;log('灯会圆满落幕，坊市恢复日常。')}
  if(hungry)toast('粮食不足，已暂停迁入。请建农田或前往商队购粮。','warn');
  else if(city.month%3===0)log(seasonName()+'季来临，商队带来了新订单。');
  stats=calculate();settleHousing();ensureVisitors();
  if(annual)newDecree();
- if(move&&!annual&&city.month<14)toast(move.name+'等 '+move.n+' 人在长安安家');
+ if(move&&!annual&&city.month<14)toast(move.n+' 人在长安安家');
  rollIncident();
  if(annual)toast('新岁已至 · '+(city.life.last.passed?'考核通过':'考核未达')+'，点击岁报查看')
 }

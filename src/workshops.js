@@ -39,7 +39,56 @@ const jobs={
 };
 const shore=t=>['mill','wharf','painter','fish'].includes(t);
 const hasSkin=t=>t!=='road'&&t!=='remove';
+// 公共岗位只从行业招工后的余力中招募，每个岗位都有建筑、居民与通勤路线。
+const serviceJobs={
+ clinic:['医师',8],watch:['巡卒',8],school:['塾师',5],academy:['博士',12],fire:['武候',8],
+ soup:['粥棚帮厨',4],granary:['仓吏',8],warehouse:['库吏',8],well:['井工',3],
+ library:['校书郎',6],park:['园丁',5],garden:['花匠',2],tower:['修缮匠',4],grand:['宫卫',48],
+ arch:['门吏',3],observatory:['司历',6],shrine:['守祠人',3],drum:['更夫',3],gallery:['画师',4],
+ home:['坊丁',2],cabin:['坊丁',1],manor:['宅院管事',4],terrace:['坊丁',3],court:['坊丁',4]
+};
+function publicRoster(active,free,labor){
+ const posts=new Map();
+ if(city.quest<3)return {posts,crew:0};
+ const sites=active.filter(b=>serviceJobs[b.t]&&!b.closed);
+ // 轮流补齐各处当值人员，保留机动劳力。工坊扩产时会自动释放这些岗位。
+ const limit=Math.min(free-Math.ceil(labor*.14),Math.floor((city.pop-72)*.42));
+ let crew=0;
+ for(let shift=0;crew<limit;shift++){
+  const prev=crew;
+  for(const b of sites){
+   if(serviceJobs[b.t][1]<=shift)continue;
+   posts.set(key(b.x,b.y),shift+1);
+   if(++crew>=limit)break
+  }
+  if(crew===prev)break
+ }
+ return {posts,crew}
+}
+function aidBonus(){return Math.min(12,Math.floor(city.finance.aid/5000))}
+function reservePlan(s,coin,rice){
+ // 同时保护年初存量和城务储备，防止更新旧档或切换政策后追扣积蓄。
+ const f=city.finance,generous=f.mode===2,enabled=city.quest>=4&&f.mode>0;
+ const cash=Math.max(8000,Math.ceil((s.upkeep*12+city.pop*10+6000)*(generous?.65:1)));
+ const grain=Math.max(900,s.food*(generous?6:10)+900+1000*(s.counts.granary||0));
+ const share=(v,start,floor)=>enabled?Math.floor(Math.max(0,v-Math.max(floor,start))*(generous?1:.9)):0;
+ const sent=share(coin,f.coin,cash),sacks=share(rice,f.rice,grain);
+ return {cash,grain,sent,sacks}
+}
+function initBudget(s){
+ s.finance??={coin:s.coin+(s.life?.levy||0),rice:s.rice,pay:0,mode:1,aid:0};
+ if(s.life){
+  s.life.priority=0;
+  if(s.life.event)s.life.event.id=0
+ }
+}
+function budgetValid(s){
+ const f=s.finance,r=s.life?.last;
+ return (!r||[r.pay??0,r.sent??0,r.sacks??0].every(n=>Number.isSafeInteger(n)&&n>=0)&&(r.pay??0)<=r.tax)&&
+  (f===undefined||!!f&&[0,1,2].includes(f.mode)&&[f.coin,f.rice,f.pay,f.aid].every(n=>Number.isSafeInteger(n)&&n>=0)&&f.pay<=(s.life?.levy||0))
+}
 function modernize(s){
+ initBudget(s);
  s.sunTime??=legacySunTime(s);
  if(!s.wide){
   // Extend only axes that already reached a former gate. Never replace a player's construction.
@@ -64,6 +113,7 @@ function modernize(s){
  return s
 }
 function extensionValid(s){
+ if(!budgetValid(s))return false;
  if(s.received!==undefined&&(!Array.isArray(s.received)||s.received.length!==2||!s.received.every(n=>Number.isSafeInteger(n)&&n>=0)))return false;
  if(![s.renewal??0,s.wishCount??0,s.nextFestival??0].every(n=>Number.isSafeInteger(n)&&n>=0)||(s.renewal??0)>8||(s.nextFestival??0)>s.month+6)return false;
  return [s.keepRetail,s.bricksFirst,s.furnitureFirst,s.wide,s.unreadViews].every(v=>v===undefined||typeof v==='boolean')&&
@@ -87,7 +137,8 @@ function allocate(active,live){
   }
  }
  const links=gates.map(([,x,y])=>kind(x,y)==='road'&&live.has(key(x,y)));
- return {labor,free,staff,demand,idle,closed,links,gateCount:links.filter(Boolean).length}
+ const services=publicRoster(active,free,labor);
+ return {labor,free:free-services.crew,services,staff,demand,idle,closed,links,gateCount:links.filter(Boolean).length}
 }
 function silkOrder(){
  const [silk,china,price]=[[4,2,1000],[3,4,1200],[6,3,1480],[4,5,1600]][season()];

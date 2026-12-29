@@ -52,6 +52,8 @@ function workplace(b,r){
   txt+=row('用工 '+jobs[b.t][1]+' 人 · '+sectors[jobs[b.t][0]],b.closed?'手动停工':idle?'缺少劳力':r?'正常运作':'等候通路',r?'good':'bad');
   txt+=actions(button('pauseShop',b.closed?'复工':'停工','light'),button('industry','调配劳力'))
  }
+ const crew=stats.services.posts.get(key(b.x,b.y));
+ if(crew)txt+=row('坊务 · '+serviceJobs[b.t][0],crew+' 人当值');
  if(hasSkin(b.t)){
   const canRepeat=b.t!=='hall'&&b.t!=='grand'&&!locked(b.t);
   txt+=actions(button('skinOne','更换皮肤 · '+skins[b.skin||0],'light'),canRepeat?button('copyPlan','照样再建'):'')

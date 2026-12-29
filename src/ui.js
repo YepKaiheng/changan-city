@@ -126,6 +126,7 @@ function show(type,extra){
  else if(type==='day'){title='长安一日';html=dayPanel()}
  else if(type==='pave'){title='道路工坊';html=pavingPanel()}
  else if(type==='views'){title='长安胜景录 · '+city.found.length+' / '+wonders.length;html=viewsPanel()}
+ else if(type==='budget'){title='钱粮与用工';html=budgetPanel()}
  else if(type==='policy'){title='赋税与民心';html=policyPanel()}
  else if(type==='works'){title='营造司';html=actions(button('sites','工地与车队 · '+city.sites.length+' 张工单'))+publicWorks()}
  else if(type==='route'){title='官道工程';html=roadPlan()}
@@ -135,19 +136,19 @@ function show(type,extra){
  else if(type==='ledger'){
   title='长安城务';
   let s=stats;
-  html=actions(button('policy','赋税 · 民心 '+s.mood),button('works','营造司 '+city.works.length+'/5','light'))+'<h3>'+monthText()+' · 月度收支</h3>'+group(
-   row('官署俸禄',val('coin',30)),row('商业总收入',val('coin',num(s.trade))),row('其中商行 · 专卖 · 胜景（加成前）',[s.supply.exports,s.supply.retail,s.views.total.coin].map(num).join(' / ')),city.festival?row('灯会增收',val('coin',s.fair),'good'):'',row('公共开销',val('coin',-s.upkeep)),row('每月结余',val('coin',signed(s.income)),s.income>=0?'good':'bad'),row('本月记税 · 腊月收取',val('coin',num(s.tax))),row('含税月收',val('coin',signed(s.income+s.tax))))+
+  html=actions(button('budget','钱粮与用工'),button('policy','赋税 · 民心 '+s.mood),button('works','营造司 '+city.works.length+'/5','light'))+'<h3>'+monthText()+' · 月度收支</h3>'+group(
+   row('官署俸禄',val('coin',30)),row('商业总收入',val('coin',num(s.trade))),row('其中商行 · 专卖 · 胜景（加成前）',[s.supply.exports,s.supply.retail,s.views.total.coin].map(num).join(' / ')),city.festival?row('灯会增收',val('coin',s.fair),'good'):'',row('建筑开销',val('coin',s.freight-s.upkeep)),row('商运开销',val('coin',-s.freight)),row('每月结余',val('coin',signed(s.income)),s.income>=0?'good':'bad'),row('本月记税 · 腊月收取',val('coin',num(s.tax))),row('坊务俸钱 · 腊月结清',val('coin',-s.report.pay)),row('含税扣俸月收',val('coin',signed(s.income+s.netTax))))+
    actions(button('census','户籍'),button('letter','坊间'),button('exam','考核'),button('yearbook','岁报'))+
-   group(row('官粮与农产',val('rice',s.grain+' 石')),row('居民与店铺消耗',val('rice',-s.food+' 石')),row('每月余粮',val('rice',signed(s.net)+' 石'),s.net<0?'bad':'good'))+
-   group(row('人口 / 容量',val('pop',city.pop+' / '+s.cap)),row('每月最多迁入',s.migration+' 人'),row('全城繁荣',val('rich',s.rich)),row('未通路建筑',s.off+' 座',s.off?'bad':''),row('劳力闲余 / 总数',s.free+' / '+s.labor),row('医馆覆盖 · 巡守住户',s.healthy+' 户 · '+s.protectedHomes+' 户'))+
+   group(row('官粮与农产',val('rice',s.grain+' 石')),row('居民与店铺消耗',val('rice',s.report.meals-s.food+' 石')),row('坊务班饭',val('rice',-s.report.meals+' 石')),row('每月余粮',val('rice',signed(s.net)+' 石'),s.net<0?'bad':'good'))+
+   group(row('人口 / 容量',val('pop',city.pop+' / '+s.cap)),row('每月最多迁入',s.migration+' 人'),row('全城繁荣',val('rich',s.rich)),row('未通路建筑',s.off+' 座',s.off?'bad':''),row('机动劳力 / 总数',s.free+' / '+s.labor),row('医馆覆盖 · 巡守住户',s.healthy+' 户 · '+s.protectedHomes+' 户'))+
    migrationRows(s)+actions(button('views','胜景加成 · '+s.views.sets.size+' 处生效','light'))+
    actions(button('logs','大事记','light'),button('industry','工坊'),button('gates','城门'),button('trade','商队'))
  }else if(type==='festival'){
   title='长安灯会';
-  const active=city.festival>0,{coin,rice,reason}=festivalPlan();
+  const active=city.festival>0,{coin,rice,reason,limit}=festivalPlan();
   html=pic('festival','big')+'<h3>'+(active?'灯火满城 · 还剩 '+city.festival+' 个月':'花灯映御街，商客聚长安')+'</h3>'+
-   '<p>灯会每半年可办一次，持续三个月。经费为当月商业收入的 110%，最低 980 文，粮食随人口增加。期间每月迁入上限增加 4 人，商铺总收入增加五成。记得留出空房和口粮。</p>'+
-   group(row('全城空位',val('pop',Math.max(0,stats.cap-city.pop)+' 人')),row('预计每月增收',val('coin',Math.floor(stats.trade/2)+' 文')))+
+   '<p>灯会每半年可办一次，持续三个月。经费为当月商业收入的 110%，最低 980 文，粮食随人口增加。期间每月迁入上限增加 4 人，商业收入最多增加五成。增收上限在开市时按经费锁定。</p>'+
+   group(row('全城空位',val('pop',Math.max(0,stats.cap-city.pop)+' 人')),row('按当前营业额增收',val('coin',Math.min(limit,Math.floor(stats.trade/2))+' 文')),row('本届每月增收上限',val('coin',limit+' 文')))+
    (active?actions(button('close','赏灯去')):group(row('铜钱',val('coin',num(city.coin)+' / '+coin),city.coin<coin?'bad':''),row('粮食',val('rice',num(city.rice)+' / '+rice),city.rice<rice?'bad':''))+
    actions(button('hold',reason||'花 '+coin+' 文和 '+rice+' 石粮举办灯会','danger',!!reason)))
  }else if(type==='trade'){
@@ -208,9 +209,10 @@ function show(type,extra){
    actions(button('guide','游玩指南','light'),button('reset','重新开城','danger'))
  }else if(type==='guide'){
   title='游玩指南';html=actions(button('welcome','新手指引 · '+(city.tutor?.step||0)+' / 10'),button('day','长安一日','light'))+actions(button('eventSchool','坊间事件演练 · 10 种情景','light'))+'<h3>第一步　迎接新住户</h3><p>选择下方的「民居」，点击路边亮格建造。建两间后，等人口达到 50，点击营建令领赏。</p>'+
-   '<h3>遇见长安人</h3><p>点人口、住宅或街上的行人查看户籍。城门外的人家按月整户迁入，须有一处通路住宅住得下全家。缺粮时暂停迁入。户籍中的「愿」表示一桩可完成的心愿，圆愿可收谢礼。圆愿满 10 次后，民心永久 +5，每月迁入上限 +2。</p>'+
+   '<h3>遇见长安人</h3><p>点人口、住宅或街上的行人查看户籍。城门外的人家按月整户迁入，须有一处通路住宅住得下全家。缺粮时暂停迁入。居民会自己圆愿、交友、成家和养病。想了解近况可在户籍里翻看家事簿，通关无需管理个人生活。</p>'+
    '<h3>跟着居民游长安</h3><p>点左上角时辰，看谁在赶路、做活或闲游。点居民名字，再点「跟随此人」，镜头就会跟着他。拖动地图或按 Esc 结束跟随。常速每 3 分钟一个昼夜，每 20 秒结算一个月，即一个昼夜跨过 9 个月。点两次四倍速或按 8 开启八倍速。加速只影响城务、运输和施工，居民作息和天色保持常速。</p>'+
    '<p>居民满 16 岁才可应聘。岗位优先留给原班人马，缺人时先找手艺相合的邻居。其他成人自营做活，孩子有学堂就去读书。茶肆、曲池、桃园和临街的景观都能吸引街坊。</p>'+
+   '<h3>钱粮与用工</h3><p>第三令后，工坊优先招工，富余劳力到公共岗位当值。每两人每月合计三文俸钱，单数向上取整，每三人最多领一石班饭。商业收入扣除建筑开销后，超过 200 文的部分按两成计商运开销。第四令后，岁末按设置向邻州调拨余钱余粮。点城务里的「钱粮与用工」可切换为全部留存。</p>'+
    '<h3>坊间与朝廷</h3><p>坊间来信有三个月答复期。人丁税逐月记账，腊月末一次征收。点岁报选择发给每人的岁钱。每年正月朝廷下达新考题，腊月末根据达成情况奖惩。</p>'+
    '<h3>沿街经营</h3><p>点道路或按 R，选路面和纹饰，拖动铺路连接官署，过河自动架桥。选「刷旧路」可免费换装。红色叹号表示没有通路。点击已建建筑可查看加成、升级或免费迁移。</p>'+
    '<h3>寻找胜景</h3><p>在「景观」里挑选花木亭台，放到任意空地。点「胜景」读传闻，猜出三项搭配。也可点「揭晓搭配」查看附近还缺哪一项。集齐后自动加成，点「前往胜景」可在地图上找到它们。不同胜景可以共用建筑。</p>'+
@@ -252,9 +254,9 @@ function action(a){
  if(['industry','gates','styles','skinOne','settings','ledger','guide','trade','logs','quests','festival'].includes(a)){show(a);return}
  switch(a){
   case 'hold':{ 
-   const {coin,rice,reason}=festivalPlan();if(reason)break;
-   city.coin-=coin;city.rice-=rice;city.festival=3;city.nextFestival=city.month+6;log('长安灯会开市，坊间张灯结彩，宾客盈门。');
-   stats=calculate();closeMenu();refresh();save();toast('长安灯会开市 · 商铺增收五成');break
+   const {coin,rice,reason,limit}=festivalPlan();if(reason)break;
+   city.coin-=coin;city.rice-=rice;city.festival=3;city.fairLimit=limit;city.nextFestival=city.month+6;log('长安灯会开市，坊间张灯结彩，宾客盈门。');
+   stats=calculate();closeMenu();refresh();save();toast('长安灯会开市 · 商铺增收至多五成');break
   }
   case 'cancel':choose(null);break;
 
@@ -286,7 +288,7 @@ function action(a){
    closeMenu();stats=calculate();refresh();dock();
    if(city.quest===goals().length)city.ending=endRecord();
    save();
-   const fresh=unlocks(city.quest);toast('获赏 '+q[1]+' 文'+(fresh.length?' · 新开放 '+fresh.length+' 种建筑与景观':''));
+   const fresh=unlocks(city.quest);toast(city.quest===4?'岁末开始赈济邻州 · 可在钱粮与用工切换为全部留存':'获赏 '+q[1]+' 文'+(fresh.length?' · 新开放 '+fresh.length+' 种建筑与景观':''));
    nextLesson(9);
    if(city.quest===goals().length)show('win');break
   }

@@ -78,7 +78,7 @@ function managementAction(a){
 }
 function citySummary(){
  const p=city.ending||endRecord();
- const awards=[['两千居民',city.pop,2000],['曲径通幽',city.found.length,3],['胜景满城',city.found.length,wonders.length],['街坊知己',city.wishCount,10],['八坊焕新',city.renewal,8]];
+ const awards=[['两千居民',city.pop,2000],['曲径通幽',city.found.length,3],['胜景满城',city.found.length,wonders.length],['惠及邻州',Math.min(city.finance.aid,60000),60000],['八坊焕新',city.renewal,8]];
  return pic('grand','big')+'<h3>十二令皆成，长安万家灯火。</h3>'+
   '<p>'+(city.ending?'通关时历经 '+Math.max(0,p.month-2)+' 个月。':'旧档未记录通关时刻，以下为此刻城况。')+'</p>'+
   group(row('居民与人家',p.pop+' 人 · '+p.families+' 户'),row('繁荣度',num(p.rich)),row('建筑与景观',p.buildings+' 座'),row('收录胜景',p.views+' / '+wonders.length),row('公共工程',p.works+' / '+projects.length),
@@ -88,6 +88,6 @@ function citySummary(){
 }
 function migrationRows(s){
  const n=s.counts.academy||0;
- const parts=[['基础',3],['学堂',s.active.filter(b=>b.t==='school').reduce((a,b)=>a+b.lv,0)],['书院',2*n],['医馆',Math.floor(s.healthy/3)],['胜景',s.views.total.migration],['国子监',builtProject(1)?3:0],['大明宫',s.counts.grand?5:0],['民心',s.report.shift],['圆愿',city.wishCount>=10?2:0],['灯会',city.festival?4:0]];
+ const parts=[['基础',3],['学堂',s.active.filter(b=>b.t==='school').reduce((a,b)=>a+b.lv,0)],['书院',2*n],['医馆',Math.floor(s.healthy/3)],['胜景',s.views.total.migration],['国子监',builtProject(1)?3:0],['大明宫',s.counts.grand?5:0],['民心',s.report.shift],['坊务',s.report.benefit>=5?2:0],['灯会',city.festival?4:0]];
  return '<p>迁入上限来自'+parts.filter(([,v])=>v).map(([k,v])=>k+' '+signed(v)).join('、')+'。实际迁入还要有粮，且空房能容下整户。</p>'
 }

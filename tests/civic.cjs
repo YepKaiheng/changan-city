@@ -40,11 +40,12 @@ function tests(){
  city.cells['-10,4']=seedCell('home',-10,4);update();turn();assert.equal(city.pop,0);
  for(let y=2;y<4;y++)city.cells[key(-10,y)]=seedCell('road',-10,y);
  update();assert.equal(city.pop,0);
- const priority=register.outside.find(h=>h[1]<=stats.migration);city.life.priority=priority[0];settleHousing();
- turn();assert(priority[2]>0);assert(city.pop<=3);
+ const first=register.outside.find(h=>h[1]<=stats.migration);
+ city.life.priority=register.outside.at(-1)[0];modernize(city);settleHousing();assert.equal(city.life.priority,0);
+ turn();assert(first[2]>0);assert(city.pop<=3);
  delete city.cells['-10,3'];update();assert.equal(city.pop,0);
  city.cells['-10,3']=seedCell('road',-10,3);update();turn();assert(city.pop>0);
- console.log('通过：住房、迁移、候迁优先、断路、恢复与旧城导入');
+ console.log('通过：住房、迁移、自动候迁、断路、恢复与旧城导入');
  load(original);
  city.rice=0;
  for(const [k,b] of Object.entries(city.cells))if(b.t==='field')delete city.cells[k];
@@ -68,7 +69,7 @@ function tests(){
   const e=city.life.event={kind,id:register.heads[0],end:city.month+2};
   const c=incidents[kind][2+choice],coin=city.coin,rice=city.rice;
   assert(decideIncident(choice));assert(!decideIncident(choice));assert.equal(city.coin,coin+c[1]);assert.equal(city.rice,rice+c[2]);
-  assert.equal(civicMood(),c[3]);assert.equal(city.life.memories[0][0],e.id);check();
+  assert.equal(civicMood(),c[3]);assert.equal(city.life.memories[0][0],0);check();
   for(let i=0;i<3;i++)turn();assert.equal(civicMood(),0)
  }
  load(original);turn();assert(city.life.event);

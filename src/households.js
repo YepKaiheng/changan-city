@@ -64,10 +64,10 @@ function civicValid(s){
  }
  if(l.posts!==undefined&&(!Array.isArray(l.posts)||l.posts.length>s.pop||
     !l.posts.every(a=>Array.isArray(a)&&a.length===2&&living.has(a[0])&&nat(a[1])&&a[1]>0&&a[1]<=14641)))return false;
- if(n!==s.pop||!l.memories.every(m=>Array.isArray(m)&&m.length===4&&m.every(nat)&&known(m[0])&&m[1]<incidents.length&&m[2]<2))return false;
+ if(n!==s.pop||!l.memories.every(m=>Array.isArray(m)&&m.length===4&&m.every(nat)&&(m[0]===0||known(m[0]))&&m[1]<incidents.length&&m[2]<2))return false;
  const a=l.audit,e=l.event,r=l.last;
  return !!a&&nat(a.kind)&&a.kind<decrees.length&&[a.due,a.target,a.reward,a.fine].every(nat)&&a.due>=s.month&&
-  (e===null||nat(e.kind)&&e.kind<incidents.length&&living.has(e.id)&&nat(e.end)&&e.end>=s.month)&&
+  (e===null||nat(e.kind)&&e.kind<incidents.length&&(e.id===0||living.has(e.id))&&nat(e.end)&&e.end>=s.month)&&
   (r===null||!!r&&[r.year,r.tax,r.gifts,r.per,r.pop,r.kind,r.amount,r.actual,r.target].every(nat)&&r.kind<decrees.length&&typeof r.passed==='boolean'&&typeof r.read==='boolean')
 }
 function makeFamily(size,address=0){
@@ -94,11 +94,10 @@ function collectFamilies(homes){
  }
  for(const h of r.inside)r.heads.push(personId(h));
  const e=city.life.event;
- if(e&&!r.byPerson.get(e.id)?.[2]){
+ if(e&&e.id&&!r.byPerson.get(e.id)?.[2]){
   city.life.event=null;city.life.nextEvent=city.month+1
  }
  for(const u of homes.values())r.largest=Math.max(r.largest,u.free);
- r.outside.sort((a,b)=>(b[0]===city.life.priority)-(a[0]===city.life.priority)||a[0]-b[0])
 }
 function seatFamily(h,u){
  h[2]=doorOf(u.b);u.free-=h[1];u.families.push(h)
@@ -168,7 +167,7 @@ function initHouseholds(){
  settleHousing(false);ensureVisitors()
 }
 function moveHousehold(old,b){
- if(jobs[old.t])for(const post of city.life.posts||[])if(post[1]===doorOf(old))post[1]=doorOf(b);
+ if(jobs[old.t]||serviceJobs[old.t])for(const post of city.life.posts||[])if(post[1]===doorOf(old))post[1]=doorOf(b);
  if(!isHome(b.t))return;
  for(const h of register.homes.get(doorOf(old))?.families||[])h[2]=doorOf(b)
 }
@@ -183,7 +182,7 @@ function migrationMonth(hungry){
   if(left)log('缺粮，'+left+' 位居民暂回城门。');
   return
  }
- let allowance=stats.migration,arrivals=0,first=null;
+ let allowance=stats.migration,arrivals=0;
  const homes=Array.from(register.homes.values()).filter(u=>u.free);
  if(!homes.length)return;
  ensureVisitors();
@@ -194,13 +193,10 @@ function migrationMonth(hungry){
   while(cursor[n]<homes.length&&roomLeft(homes[cursor[n]])<n)cursor[n]++;
   const u=homes[cursor[n]];if(!u)continue;
   seatFamily(h,u);h[4]=city.month+1;
-  if(city.life.priority===h[0])city.life.priority=0;
-  if(!first)first=h;
   allowance-=n;city.pop+=n;arrivals+=n
  }
  if(arrivals){
-  const who=resident(personId(first));
-  log(who.name+'从'+who.origin+'来到长安，本月共 '+arrivals+' 人安家。');
-  return {name:who.name,n:arrivals}
+  log('本月共 '+arrivals+' 人在长安安家。');
+  return {n:arrivals}
  }
 }

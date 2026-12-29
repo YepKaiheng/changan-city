@@ -27,8 +27,8 @@ function tests(){
   assert.equal(city.life.posts.length,stats.labor-stats.free);
   assert.equal(new Set(city.life.posts.map(p=>p[0])).size,city.life.posts.length);
   const roles=new Set();
-  for(const b of stats.active)if(jobs[b.t]){
-   const {crew}=lifeMap.posts.get(doorOf(b));assert.equal(crew.length,jobs[b.t][1]);
+  for(const b of stats.active)if(jobs[b.t]||stats.services.posts.has(key(b.x,b.y))){
+   const {crew}=lifeMap.posts.get(doorOf(b));assert.equal(crew.length,jobs[b.t]?.[1]||stats.services.posts.get(key(b.x,b.y)));
    for(const a of crew){
     assert.equal(b,a.job);assert(!a.child);assert(a.role);
     assert(!roles.has(a.id));roles.add(a.id)

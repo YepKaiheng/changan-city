@@ -17,12 +17,11 @@ function thoughtPanel(a){
  const m=a.mind,yesterday=pleasures[m.last],pal=m.friend&&lifeMap.people.get(m.friend);
  const planned=priceOf(a.lunch)+priceOf(a.out);
  const past=yesterday?'上回去了'+label(yesterday):m.spent?'上回只在外吃了午饭':'';
- const missing=a.need!==a.out?.t&&!lifeMap.sites.has(a.need);
  return '<div class="mindCard"><div class="mindHead"><b>'+natures[a.nature][0]+'</b>心情 '+m.mood+'　精力 '+m.energy+'　社交需求 '+m.social+'</div>'+
   '<div class="thought">「'+thinkAloud(a)+'」</div>'+
   '<div class="mindMoney">身上 '+m.purse+' 文 · 今日打算花 '+planned+' 文'+(past?'<br>'+past+'，共花 '+m.spent+' 文。':'')+'</div>'+
   (pal?'<div class="familyChips">熟人 '+chip(m.friend)+'</div>':'')+
-  (missing?actions(button('want-'+a.need,'想去'+label(a.need)+' · 查看图鉴','light')):'')+'</div>'
+  '</div>'
 }
 function streetReport(){
  const y=city.life.yesterday;

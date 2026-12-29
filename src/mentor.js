@@ -4,7 +4,7 @@ const lessons=[
  ['把街道延出去','road','选好路面，点「铺新路」，在官署相连的街道尽头添一格。陆地 10 文，过河 45 文。','打开道路工坊'],
  ['种一片麦田','field','在通路空地建麦田。靠近水井能增产，缺粮会让居民外迁。','选址种麦田'],
  ['升级一座建筑','field','点麦田选「升级」，多收 12 石粮。也可升级其他通路建筑。','查看可升级建筑'],
- ['跟一位居民上工','pop','点「跟随此人」看看行程。农民下田，商贾出摊。拖动地图或点跟随栏的叉就能回来。','拜访一位街坊'],
+ ['看懂全城用工','pop','看农桑、制器和商贸各缺多少人。工坊优先招工，富余人手自动料理坊务。关掉窗口继续。','查看用工'],
  ['处理坊间急信','book','比较两种方案对钱粮和民心的影响，亲自决定。来信可从户籍的「坊间」再打开。','拆开来信'],
  ['和商队做买卖','shop','完成一笔当季订单，或在粮市买卖一次。记得给居民留口粮。','前往商队'],
  ['接下朝廷考题','hall','看看今年考什么、还差多少。腊月末按达成情况发赏或扣钱。','查看考核'],
@@ -16,7 +16,7 @@ const learning=()=>city.tutor?.active&&city.tutor.step<lessons.length;
 function welcomePanel(){
  const g=city.tutor||newGuide();
  return '<div class="welcomeArt"><img alt="长安街市" src="'+streetPreview(7)+'">'+pic('hall')+'</div>'+
- '<h3>来当一天长安城的父母官</h3><p>先安家、铺路、种粮，再跟一位街坊出门。接着亲手回一封急信，做一次买卖，定下全城的岁钱。</p>'+
+ '<h3>来当一天长安城的父母官</h3><p>先安家、铺路、种粮，再看工坊如何分派人手。接着亲手回一封急信，做一次买卖，定下全城的岁钱。</p>'+
  group(row('实操进度',g.step+' / '+lessons.length),row('街坊',city.pop+' 人 · '+register.inside.length+' 户'),row('已开放图鉴',library.filter(t=>!locked(t)).length+' / '+library.length))+
  actions(button('world','山河种子 · '+landName(city.land)+' · 换地图','light'))+
  actions(button('beginLessons',g.step===10?'重温指引':g.step?'继续指引':'跟着学','selected'),button('laterLessons','自己探索','light'))+
@@ -85,9 +85,8 @@ function showTeachingPlot(now){
 function openFirstLetter(){
  const l=city.life,g=city.tutor;
  if(!l.event&&!g.sent&&register.inside.length){
-  const h=register.inside[0];
-  l.event={kind:1,id:personId(h),end:city.month+2};l.previous=1;g.sent=true;
-  log(resident(personId(h)).name+'捎来急信「一船新米」。');updateCivic();save()
+  l.event={kind:1,id:0,end:city.month+2};l.previous=1;g.sent=true;
+  log('坊间捎来急信「一船新米」。');updateCivic();save()
  }
  if(l.event)show('letter');
  else toast(city.pop?'下一封来信会出现在「坊间」，可继续经营或跳过这一步。':'先为居民安家，才会有坊间来信。')
@@ -121,9 +120,7 @@ function mentorAction(a){
   focus=['field','home','market','tea','school','inn','mill','opera'].map(t=>stats.active.find(b=>b.t===t&&b.lv<3&&!orderHere(b.x,b.y))).find(Boolean);
   if(focus)show('building');else toast('先在路旁新建一座麦田。')
  }else if(i===4){
-  const people=[...lifeMap.people.values()];
-  const who=people.find(a=>a.job&&currentStop(a).kind==='walk')||people.find(a=>a.job)||people[0];
-  if(who)showPerson(who.id);else show('visitors')
+  show('industry');nextLesson(4)
  }else if(i===5)openFirstLetter();
  else if(i===6)show('trade');
  else if(i===7){show('exam');nextLesson(7)}
